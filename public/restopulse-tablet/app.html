@@ -376,6 +376,16 @@ html[data-mode="light"] .scan .in{border-color:var(--line)}
 .plan .btn{padding:12px}
 .payinfo{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--y);border-radius:10px;padding:12px;line-height:1.6;font-family:var(--f-mono);font-size:13px}
 .warnbar{display:inline-flex}
+
+.tile.hasph{padding-top:0}
+.tile .ph{display:block;margin:0 -12px 2px;height:92px;border-radius:11px 11px 0 0;background:var(--line) center/cover no-repeat}
+.tile.hasph .st{top:6px;right:6px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.tile.out .ph{filter:grayscale(1)}
+.mthumb{display:inline-block;width:34px;height:34px;border-radius:8px;background:var(--line) center/cover no-repeat;vertical-align:middle;margin-right:8px}
+.phbox{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.phprev{width:96px;height:96px;flex:none;border-radius:12px;background:var(--bg) center/cover no-repeat;border:1px solid var(--line)}
+.phprev.none{background-image:none!important;display:grid;place-items:center}
+.phprev.none::after{content:"No photo";font-size:12px;color:var(--muted)}
 </style>
 <style>#root{height:100%}</style><div id="root"></div>
 <div id="printArea"></div>
@@ -789,11 +799,21 @@ function vBill(){
   $("#mbar").onclick=()=>$("#cart").scrollIntoView({behavior:"smooth"});
   if(matchMedia("(min-width:861px)").matches)$("#q").focus();
 }
+/* menu photos: offline (PC + tablet) only */
+function photoSrc(i){if(!OFFLINE||!i||!i.photo)return"";if(window.RPT_PHOTO)return RPT_PHOTO(i.id,i.photo)||"";return"/api/img/"+encodeURIComponent(i.id)+"?v="+encodeURIComponent(i.photo)}
+async function itemPhotoData(file){ // menu item photo: small JPEG (max 640px), phone photos turned the right way up
+  if(!file||!/^image\//.test(file.type||"image/"))throw new Error("Choose a photo (JPG or PNG).");
+  let src;try{src=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){src=await new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("This photo could not be opened. Choose a JPG or PNG photo."))};im.src=u})}
+  const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight,k=Math.min(1,640/Math.max(w0,h0));
+  const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality="high";g.drawImage(src,0,0,c.width,c.height);src.close&&src.close();
+  let d=c.toDataURL("image/jpeg",.8);if(d.length>780000)d=c.toDataURL("image/jpeg",.6);return d}
 function renderGrid(){
   const q=UI.q.trim().toLowerCase();
   const list=S.items.filter(i=>(UI.cat==="All"||i.cat===UI.cat)&&(!q||i.name.toLowerCase().includes(q)||i.code.toLowerCase().includes(q)||(i.barcode&&i.barcode===UI.q.trim())));
   $("#grid").innerHTML=list.length?list.map(i=>{const out=i.track&&i.stock<=0;const multi=i.sizes&&i.sizes.length>1;
-    return `<button class="tile ${out?"out":""}" data-add="${i.id}" ${out?"disabled":""}><span class="code">${esc(i.code)}</span>${i.track?`<span class="st pill ${i.stock<=0?"bad":i.stock<=S.settings.lowStock?"warn":"ok"}">${i.stock}</span>`:""}<span class="nm">${esc(i.name)}</span>${multi?`<span class="sz">${esc(i.sizes.map(z=>z.l).join(" · "))}</span>`:""}${i.addons&&i.addons.length?`<span class="sz">+ add-ons</span>`:""}<span class="pr num">${multi?"<small>from</small>":""}${pkr(minPrice(i))}</span></button>`}).join(""):S.items.length?`<div class="empty" style="grid-column:1/-1">No items found</div>`:`<div class="empty" style="grid-column:1/-1;line-height:1.7">The menu is empty.<br>${UI.role!=="cashier"?`<button class="btn y" id="emptyImp" style="margin-top:10px">Add items from a menu photo</button>`:"The owner or manager will add the menu."}</div>`;
+    const ph=photoSrc(i);
+    return `<button class="tile ${out?"out":""} ${ph?"hasph":""}" data-add="${i.id}" ${out?"disabled":""}>${ph?`<span class="ph" style="background-image:url('${esc(ph)}')"></span>`:""}<span class="code">${esc(i.code)}</span>${i.track?`<span class="st pill ${i.stock<=0?"bad":i.stock<=S.settings.lowStock?"warn":"ok"}">${i.stock}</span>`:""}<span class="nm">${esc(i.name)}</span>${multi?`<span class="sz">${esc(i.sizes.map(z=>z.l).join(" · "))}</span>`:""}${i.addons&&i.addons.length?`<span class="sz">+ add-ons</span>`:""}<span class="pr num">${multi?"<small>from</small>":""}${pkr(minPrice(i))}</span></button>`}).join(""):S.items.length?`<div class="empty" style="grid-column:1/-1">No items found</div>`:`<div class="empty" style="grid-column:1/-1;line-height:1.7">The menu is empty.<br>${UI.role!=="cashier"?`<button class="btn y" id="emptyImp" style="margin-top:10px">Add items from a menu photo</button>`:"The owner or manager will add the menu."}</div>`;
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>pickItem(b.dataset.add));
   const ei=$("#emptyImp");ei&&(ei.onclick=()=>menuImport());
 }
@@ -1164,7 +1184,7 @@ function vOrders(){
 function vMenu(){
   $("#view").innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="muted">To change a rate, press Edit on the item. Changes reach all devices instantly.</span><div class="row"><button class="btn" id="impI">Menu from photo</button><button class="btn y" id="addI">+ New item</button></div></div>
   <div class="tbl-wrap"><table><tr><th>Code</th><th>Name</th><th>Category</th><th class="r">Rate (PKR)</th><th>Barcode</th><th>Stock</th><th></th></tr>
-  ${S.items.map(i=>`<tr><td><span class="pill y">${esc(i.code)}</span></td><td class="wide">${esc(i.name)}</td><td class="muted">${esc(i.cat)}</td><td class="r num rate">${i.sizes&&i.sizes.length?i.sizes.map(z=>`<div style="white-space:nowrap">${esc(z.l)} · ${Number(z.p).toLocaleString()}</div>`).join(""):Number(i.price||0).toLocaleString()}${i.addons&&i.addons.length?`<div class="muted" style="font-size:11px">+ ${i.addons.length} add-ons</div>`:""}</td><td class="muted num">${esc(i.barcode)||"—"}</td><td>${i.track?i.stock:'<span class="muted">—</span>'}</td><td><button class="btn sm" data-ed="${i.id}">Edit</button></td></tr>`).join("")}</table></div></div>`;
+  ${S.items.map(i=>`<tr><td><span class="pill y">${esc(i.code)}</span></td><td class="wide">${photoSrc(i)?`<span class="mthumb" style="background-image:url('${esc(photoSrc(i))}')"></span>`:""}${esc(i.name)}</td><td class="muted">${esc(i.cat)}</td><td class="r num rate">${i.sizes&&i.sizes.length?i.sizes.map(z=>`<div style="white-space:nowrap">${esc(z.l)} · ${Number(z.p).toLocaleString()}</div>`).join(""):Number(i.price||0).toLocaleString()}${i.addons&&i.addons.length?`<div class="muted" style="font-size:11px">+ ${i.addons.length} add-ons</div>`:""}</td><td class="muted num">${esc(i.barcode)||"—"}</td><td>${i.track?i.stock:'<span class="muted">—</span>'}</td><td><button class="btn sm" data-ed="${i.id}">Edit</button></td></tr>`).join("")}</table></div></div>`;
   $("#addI").onclick=()=>itemForm();$("#impI").onclick=()=>menuImport();
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>itemForm(S.items.find(i=>i.id===b.dataset.ed)));
 }
@@ -1172,6 +1192,9 @@ function itemForm(it,preset){
   const n=!it;it=it?JSON.parse(JSON.stringify(it)):{id:uid(),code:"",name:"",cat:"",price:"",sizes:null,barcode:"",track:false,stock:0,...(preset||{})};
   const cats=[...new Set(S.items.map(i=>i.cat))];const sz=(it.sizes||[]).concat([{l:"",p:""},{l:"",p:""},{l:"",p:""}]).slice(0,Math.max(3,(it.sizes||[]).length));const ad=(it.addons||[]).concat([{l:"",p:""},{l:"",p:""},{l:"",p:""}]).slice(0,Math.max(3,(it.addons||[]).length+1));const cm=(it.components||[]).concat([{},{},{},{}]).slice(0,Math.max(4,(it.components||[]).length+1));const ig=(it.ingr||[]).concat([{n:"",x:""},{n:"",x:""},{n:"",x:""},{n:"",x:""}]).slice(0,Math.max(4,(it.ingr||[]).length+2));
   const m=modal(`<h2>${n?"New item":"Edit item"}</h2><form id="itf"><div class="fgrid">
+   ${OFFLINE?`<div class="full phbox"><span class="phprev" id="i_phv"></span><div><div style="font-weight:600">Photo <span class="muted" style="font-size:12px;font-weight:400">· shows on the billing screen</span></div>
+     <div class="row" style="gap:8px;margin-top:6px"><label class="btn sm y" style="cursor:pointer">Upload photo<input type="file" id="i_ph" accept="image/*" hidden></label><button type="button" class="btn sm" id="i_phx">Remove</button></div>
+     <div class="muted" style="font-size:12px;margin-top:4px" id="i_phm">JPG or PNG from the gallery or camera. It is made smaller automatically.</div></div></div>`:""}
    <label class="f full">Name<input class="in" id="i_name" required autofocus value="${esc(it.name)}"></label>
    <label class="f">Category<input class="in" id="i_cat" list="catl" required value="${esc(it.cat)}"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
    <label class="f">Short code<input class="in" id="i_code" required value="${esc(it.code)}"></label>
@@ -1195,6 +1218,11 @@ function itemForm(it,preset){
    <label class="f">Stock${n?"":" (change it in Inventory)"}<input class="in" id="i_stock" type="number" value="${it.stock}" ${n||MODE==="local"?"":"disabled"}></label>
   </div><p id="err" style="color:var(--bad);min-height:18px"></p><div class="row" style="justify-content:space-between">${n?"<span></span>":`<button type="button" class="btn bad" id="del">Delete</button>`}<div class="row"><button type="button" class="btn" id="x">Back</button><button class="btn y" id="sv">Save</button></div></div></form>`);
   m.querySelector("#x").onclick=close;
+  let phNew;  // undefined = keep, "" = remove, data URL = new photo
+  const phShow=()=>{const b=m.querySelector("#i_phv");if(!b)return;const src=phNew===undefined?photoSrc(it):phNew;b.style.backgroundImage=src?`url('${src}')`:"";b.classList.toggle("none",!src);m.querySelector("#i_phx").style.display=src?"":"none"};
+  if(OFFLINE){phShow();m.querySelector("#i_ph").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const msg=m.querySelector("#i_phm");msg.textContent="Preparing photo…";
+    try{phNew=await itemPhotoData(f);msg.textContent="New photo ready. Press Save to keep it."}catch(x){msg.textContent=x.message}phShow()};
+    m.querySelector("#i_phx").onclick=()=>{phNew="";m.querySelector("#i_phm").textContent="Photo will be removed when you press Save.";phShow()}}
   m.querySelector("#g_more").onclick=()=>{const k=ig.length;if(k>=15)return toast("Up to 15 ingredients",true);ig.push({n:"",x:""});const d=document.createElement("div");d.className="addrow";d.innerHTML=`<input class="in" id="g_n${k}" placeholder="Ingredient" maxlength="30"><input class="in" id="g_x${k}" type="number" min="0" placeholder="Extra Rs">`;m.querySelector("#igrows").appendChild(d);d.querySelector("input").focus()};
   const fillSz=k=>{const sel=m.querySelector("#c_s"+k),x=S.items.find(i=>i.id===m.querySelector("#c_i"+k).value);const want=sel.value||sel.dataset.sel;sel.innerHTML=x&&x.sizes?x.sizes.map(z=>`<option ${z.l===want?"selected":""}>${esc(z.l)}</option>`).join(""):`<option value="">—</option>`};
   cm.forEach((_,k)=>{fillSz(k);m.querySelector("#c_i"+k).onchange=()=>{m.querySelector("#c_s"+k).value="";m.querySelector("#c_s"+k).dataset.sel="";fillSz(k)}});
@@ -1210,6 +1238,7 @@ function itemForm(it,preset){
     {const seen=new Set();it.ingr=ig.map((_,k)=>({n:v("#g_n"+k).slice(0,30),x:Math.max(0,Math.round(+v("#g_x"+k)||0))})).filter(g=>g.n&&!seen.has(g.n.toLowerCase())&&seen.add(g.n.toLowerCase()));if(!it.ingr.length)it.ingr=null}
     it.components=cm.map((_,k)=>({id:v("#c_i"+k),size:v("#c_s"+k)||null,qty:Math.max(1,+v("#c_q"+k)||1)})).filter(c=>c.id);if(!it.components.length)it.components=null;else it.track=false;
     if(canProfit()){const cv=v("#i_cost");it.cost=cv===""?null:Math.max(0,+cv);const sc={};sz.forEach((_,k)=>{const l=v("#z_l"+k),c=v("#zc"+k);if(l&&c!=="")sc[l]=Math.max(0,+c)});it.sizeCosts=Object.keys(sc).length?sc:null}else{delete it.cost;delete it.sizeCosts}
+    if(OFFLINE&&phNew!==undefined)it.photo=phNew;
     busy(m.querySelector("#sv"),async()=>{try{await DO.saveItem(it);close();UI.view==="settings"?vSet():vMenu();toast("Saved")}catch(e){err(e.message)}});
   };
 }

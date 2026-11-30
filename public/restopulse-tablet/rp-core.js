@@ -2,7 +2,7 @@
    All data stays on this tablet/phone (IndexedDB). Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "Tablet 1.0.0";
+var VERSION = "Tablet 1.1.0";
 var CONTACT = "Contact the RestoPulse team:\nWhatsApp: 0310-0007049";
 // Public half of the Power Pulse license key (same key pair as the PC version).
 var LICENSE_PUBLIC_KEY = "MCowBQYDK2VwAyEAVho+IQcgjVHFSStEJGUa55LXYi8TYaTDCkaEZiCqc1Q=";
@@ -446,6 +446,7 @@ function b64u(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s
 var IDB = null;
 var M = {}, USERS = [], ITEMS = [], WAITERS = [], SESS = {}, AUDIT = [], ORDERS = [], BYNO = new Map(), BYKEY = new Map(), SALES = new Map();
 var dirty = new Set(), dirtyOrders = new Map();
+var PHOTOS = new Map(), dirtyPhotos = new Map(); // menu photos: id -> { ver, d (data URL), url (object URL) }
 function idbOpen() {
   return new Promise(function (ok, no) {
     var r = indexedDB.open("restopulse-tablet", 1);
@@ -465,8 +466,8 @@ var saveOrder = function (o) { dirtyOrders.set(o.id, o); };
 var KV = { meta: function () { return M; }, users: function () { return USERS; }, items: function () { return ITEMS; }, waiters: function () { return WAITERS; }, sessions: function () { return SESS; }, audit: function () { return AUDIT; } };
 var flushing = Promise.resolve();
 function flush(clearOrders) {
-  if (!dirty.size && !dirtyOrders.size && !clearOrders) return flushing;
-  var keys = Array.from(dirty), ords = Array.from(dirtyOrders.values()); dirty.clear(); dirtyOrders.clear();
+  if (!dirty.size && !dirtyOrders.size && !dirtyPhotos.size && !clearOrders) return flushing;
+  var keys = Array.from(dirty), ords = Array.from(dirtyOrders.values()), phs = Array.from(dirtyPhotos.entries()); dirty.clear(); dirtyOrders.clear(); dirtyPhotos.clear();
   var snap = keys.map(function (k) { return [k, clone(KV[k]())]; });
   flushing = flushing.then(function () {
     return new Promise(function (ok, no) {
@@ -475,6 +476,7 @@ function flush(clearOrders) {
       if (clearOrders) os.clear();
       snap.forEach(function (p) { kv.put(p[1], p[0]); });
       ords.forEach(function (o) { os.put(o); });
+      phs.forEach(function (p) { if (p[1]) kv.put(p[1], "img:" + p[0]); else kv.delete("img:" + p[0]); });
       t.oncomplete = function () { ok(); };
       t.onerror = t.onabort = function () { no(new Error("Could not save on this device" + (t.error ? ": " + t.error.message : "") + ". The device storage may be full.")); };
     });
@@ -712,6 +714,17 @@ R.void_order = function (s, a) {
   });
   return null;
 };
+/* ---------- menu photos ---------- */
+function dataUrlBlob(d) { var m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(d || "")); if (!m) return null; var b = atob(m[2]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u], { type: m[1] }); }
+function photoPut(id, d, ver) { var old = PHOTOS.get(id); if (old && old.url) URL.revokeObjectURL(old.url); var bl = dataUrlBlob(d); if (!bl) return false; PHOTOS.set(id, { ver: ver, d: d, url: URL.createObjectURL(bl) }); return true; }
+function setPhoto(id, d) {
+  var bl = dataUrlBlob(d); if (!bl) fail("The photo must be a JPG, PNG or WEBP image.");
+  if (bl.size > 600e3) fail("The photo is too large. Choose a smaller photo.");
+  var ver = randHex(5); photoPut(id, d, ver); dirtyPhotos.set(id, { ver: ver, d: d }); return ver;
+}
+function dropPhoto(id) { var o = PHOTOS.get(id); if (o) { if (o.url) URL.revokeObjectURL(o.url); PHOTOS.delete(id); } dirtyPhotos.set(id, null); }
+window.RPT_PHOTO = function (id) { var o = PHOTOS.get(id); return o ? o.url : ""; };
+
 function cleanItem(p) {
   var sizes = [], addons = [];
   if (Array.isArray(p.sizes)) p.sizes.forEach(function (z) { if (String(z.l || "").trim() && Number(z.p) > 0 && sizes.length < 6) sizes.push({ l: String(z.l).trim().slice(0, 20), p: Math.round(Number(z.p)) }); });
@@ -736,7 +749,9 @@ R.save_item = function (s, a) {
     if (!old) id = uuid();
     var it = Object.assign({ id: id }, c, { components: comps.length ? comps : null });
     if (comps.length) it.track = false;
-    if (old) { it.stock = old.track && it.track ? old.stock : it.stock; if (old.cost != null) it.cost = old.cost; if (old.sizeCosts) it.sizeCosts = old.sizeCosts; }
+    if (old) { it.stock = old.track && it.track ? old.stock : it.stock; if (old.cost != null) it.cost = old.cost; if (old.sizeCosts) it.sizeCosts = old.sizeCosts; if (old.photo) it.photo = old.photo; }
+    if (typeof p.photo === "string" && p.photo.indexOf("data:") === 0) it.photo = setPhoto(id, p.photo);
+    else if (p.photo === "" || p.photo === null) { dropPhoto(id); delete it.photo; }
     if (canProfit(u) && ("cost" in p || "sizeCosts" in p)) {
       it.cost = p.cost === "" || p.cost == null ? null : Math.max(0, Math.round(Number(p.cost)));
       var sc = {}; if (p.sizeCosts && typeof p.sizeCosts === "object") (it.sizes || []).forEach(function (z) { if (p.sizeCosts[z.l] != null && p.sizeCosts[z.l] !== "") sc[z.l] = Math.max(0, Math.round(Number(p.sizeCosts[z.l]))); });
@@ -747,7 +762,7 @@ R.save_item = function (s, a) {
     return publicItem(it, canProfit(u));
   });
 };
-R.delete_item = function (s, a) { var u = ctx(s, "manager", true), i = ITEMS.findIndex(function (r) { return r.id === String(a.p_id); }); if (i < 0) fail("Item not found."); ITEMS.splice(i, 1); save("items"); audit(u.name, "item.delete", { id: a.p_id }); return null; };
+R.delete_item = function (s, a) { var u = ctx(s, "manager", true), i = ITEMS.findIndex(function (r) { return r.id === String(a.p_id); }); if (i < 0) fail("Item not found."); ITEMS.splice(i, 1); save("items"); dropPhoto(String(a.p_id)); audit(u.name, "item.delete", { id: a.p_id }); return null; };
 R.restock = function (s, a) {
   var u = ctx(s, "manager", true), q = parseInt(a.p_qty, 10); if (!(q > 0 && q < 100000)) fail("Invalid quantity.");
   var it = getItem(a.p_id); if (!it || !it.track) fail("Item not found, or stock tracking is off for it.");
@@ -835,7 +850,8 @@ function exportJson() {
   return { app: "RestoPulse", tablet: true, version: VERSION, exported: now(), business: getMeta("business"), settings: settings(), seq: getMeta("seq", 0), items: allItems(),
     orders: ORDERS.slice().sort(function (a, b) { return a.ts - b.ts; }).map(function (r) { return Object.assign(orderData(r), { cost: r.cost }); }),
     users: USERS.map(function (u) { return { id: u.id, login: u.login, name: u.name, role: u.role, active: u.active, salt: u.salt, hash: u.hash, algo: u.algo, must_change: u.must_change, created: u.created }; }),
-    waiters: WAITERS.map(function (w) { return { id: w.id, name: w.name, active: w.active, sort: w.sort, created: w.created }; }) };
+    waiters: WAITERS.map(function (w) { return { id: w.id, name: w.name, active: w.active, sort: w.sort, created: w.created }; }),
+    photos: Array.from(PHOTOS.entries()).map(function (e) { return { id: e[0], d: e[1].d }; }) };
 }
 function importJson(d, sess) {
   if (!d || d.app !== "RestoPulse" || !Array.isArray(d.items) || !Array.isArray(d.orders) || !Array.isArray(d.users)) fail("This is not a RestoPulse backup file.");
@@ -852,7 +868,10 @@ function importJson(d, sess) {
     ORDERS = []; BYNO.clear(); BYKEY.clear(); SALES.clear();
     d.orders.forEach(function (o) { o = clone(o); var cost = o.cost || 0; delete o.cost; addOrder({ id: o.id, no: o.no, ikey: "r-" + o.id, ts: o.ts, status: o.status, cost: cost, data: o, table_number: o.table || null, waiter_id: o.waiterId || null }); upsertSale(o); });
     dirtyOrders.clear(); ORDERS.forEach(function (r) { dirtyOrders.set(r.id, r); });
-    ITEMS = d.items.map(function (it, k) { return { id: it.id, sort: k, data: clone(it) }; });
+    Array.from(PHOTOS.keys()).forEach(dropPhoto);
+    var ids = new Set(d.items.map(function (it) { return it.id; })), got = new Set();
+    (Array.isArray(d.photos) ? d.photos : []).forEach(function (ph) { if (!ids.has(ph.id)) return; try { var v = setPhoto(ph.id, ph.d); got.add(ph.id); d.items.forEach(function (it) { if (it.id === ph.id) it.photo = v; }); } catch (e) {} });
+    ITEMS = d.items.map(function (it, k) { var x = clone(it); if (x.photo && !got.has(x.id)) delete x.photo; return { id: x.id, sort: k, data: x }; });
     USERS = users; WAITERS = wl; SESS = {};
     M.settings = clone(d.settings || DEFAULT_SETTINGS); M.seq = d.seq || d.orders.reduce(function (a, o) { return Math.max(a, o.no || 0); }, 0); if (d.business) M.business = clone(d.business);
     M.safetyBackup = { at: now(), size: JSON.stringify(safety).length };
@@ -939,6 +958,7 @@ var API = {
 var READY = idbOpen().then(function (d) { IDB = d; return Promise.all([idbAll("kv"), idbAll("orders")]); }).then(function (r) {
   var kv = r[0];
   M = kv.meta || {}; USERS = kv.users || []; ITEMS = kv.items || []; WAITERS = kv.waiters || []; SESS = kv.sessions || {}; AUDIT = kv.audit || [];
+  Object.keys(kv).forEach(function (k) { if (k.indexOf("img:") === 0 && kv[k] && kv[k].d) photoPut(k.slice(4), kv[k].d, kv[k].ver); });
   ORDERS = r[1] || []; ORDERS.forEach(function (o) { BYNO.set(o.no, o); BYKEY.set(o.ikey, o); upsertSale(Object.assign({}, o.data, { id: o.id, no: o.no, status: o.status })); });
   if (!M.install) {
     setMeta("install", { id: uuid(), at: now() }); setMeta("business", { id: uuid(), name: "My Restaurant" }); setMeta("settings", DEFAULT_SETTINGS); setMeta("seq", 0);
