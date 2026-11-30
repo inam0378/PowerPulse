@@ -38,7 +38,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
     prisma.license.groupBy({ by: ["kind"], _count: true }),
   ]);
   const count = (k: string) => counts.find((c) => c.kind === k)?._count ?? 0;
-  const msg = issued && (issued.kind === "MILK" ? `DoodhPulse license for ${issued.name}\nDevice code: ${issued.machineCode}\n1 phone · ${validity(issued.expires)}\n\nCopy ALL of the key below and paste it in DoodhPulse → Activate:\n${issued.key}` : `RestoPulse ${issued.kind === "TABLET" ? "Tablet " : ""}license for ${issued.name}\nCode: ${issued.machineCode}\n${issued.kind === "TABLET" ? "1 device" : issued.devices + " devices (counter PC included)"} · ${validity(issued.expires)}\n\nLicense key (copy all of it and paste it in RestoPulse → Activate):\n${issued.key}`);
+  const msg = issued && (issued.kind === "MILK" ? `DoodhPulse license for ${issued.name}\nDevice code: ${issued.machineCode}\n1 phone · ${issued.devices} shop${issued.devices > 1 ? "s" : ""} · ${validity(issued.expires)}\n\nCopy ALL of the key below and paste it in DoodhPulse → Activate:\n${issued.key}` : `RestoPulse ${issued.kind === "TABLET" ? "Tablet " : ""}license for ${issued.name}\nCode: ${issued.machineCode}\n${issued.kind === "TABLET" ? "1 device" : issued.devices + " devices (counter PC included)"} · ${validity(issued.expires)}\n\nLicense key (copy all of it and paste it in RestoPulse → Activate):\n${issued.key}`);
 
   return (
     <div className="max-w-5xl">
@@ -61,7 +61,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
       {issued && msg && (
         <section aria-label="New license key" className="mb-8 rounded-2xl border border-success/40 bg-success/10 p-5">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-success"><KeyRound className="size-4" aria-hidden="true" />License key ready <KindBadge kind={issued.kind} /></p>
-          <p className="mt-2 text-sm text-text-2">{issued.name} · <span className="font-mono text-text">{issued.machineCode}</span> · {issued.kind !== "PC" ? "1 device" : `${issued.devices} devices`} · {validity(issued.expires)}</p>
+          <p className="mt-2 text-sm text-text-2">{issued.name} · <span className="font-mono text-text">{issued.machineCode}</span> · {issued.kind === "TABLET" ? "1 device" : issued.kind === "MILK" ? `${issued.devices} shop${issued.devices > 1 ? "s" : ""}` : `${issued.devices} devices`} · {validity(issued.expires)}</p>
           <textarea readOnly rows={3} value={issued.key} aria-label="License key" className="field mt-3 font-mono text-xs break-all" />
           <div className="mt-3 flex flex-wrap gap-2">
             <CopyButton text={issued.key} label="Copy key" />
@@ -77,7 +77,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
             <Section title="New license" description="Paste the code the client sees in RestoPulse (Settings → Offline / Tablet, or the Activate screen). RP- = laptop / PC, RT- = tablet / phone, MD- = DoodhPulse milk shop app.">
               <Text label="Machine / device code" name="machineCode" required placeholder="RP-…, RT-… or MD-1A2B-3C4D-5E6F" className="sm:col-span-2" />
               <Text label="Restaurant name" name="name" required placeholder="e.g. Shawarma Point, Johar Town" className="sm:col-span-2" />
-              <Select label="Devices (laptop / PC only)" name="devices" defaultValue="2" options={[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => ({ value: String(n), label: n === 1 ? "1 · counter PC only" : `${n} · counter PC + ${n - 1}` }))} hint="Tablet licenses are always 1 device." />
+              <Select label="Devices (laptop / PC) · Shops (DoodhPulse)" name="devices" defaultValue="2" options={[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => ({ value: String(n), label: n === 1 ? "1 · counter PC only" : `${n} · counter PC + ${n - 1}` }))} hint="Tablet licenses are always 1 device. For DoodhPulse this is the number of shops (dukaans) on that one phone." />
               <Select label="Valid for" name="validity" defaultValue="L" options={[{ value: "L", label: "Lifetime" }, { value: "1", label: "1 month" }, { value: "3", label: "3 months" }, { value: "6", label: "6 months" }, { value: "12", label: "1 year" }, { value: "24", label: "2 years" }, { value: "date", label: "Until a date (below)" }]} />
               <Text label="Last valid date (only for “Until a date”)" name="until" type="date" />
               <Text label="Client WhatsApp (optional)" name="phone" placeholder="03xx-xxxxxxx" />
@@ -100,7 +100,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
               {rows.map((r) => (
                 <li key={r.id} className="p-4">
                   <div className="flex flex-wrap items-center gap-2"><KindBadge kind={r.kind} /><b className="min-w-0 truncate">{r.name}</b></div>
-                  <p className="mt-1 text-sm text-text-2"><span className="font-mono text-text">{r.machineCode}</span> · {r.kind !== "PC" ? "1 device" : `${r.devices} devices`} · {validity(r.expires)}</p>
+                  <p className="mt-1 text-sm text-text-2"><span className="font-mono text-text">{r.machineCode}</span> · {r.kind === "TABLET" ? "1 device" : r.kind === "MILK" ? `${r.devices} shop${r.devices > 1 ? "s" : ""}` : `${r.devices} devices`} · {validity(r.expires)}</p>
                   <p className="mt-0.5 text-xs text-muted">{fmt(r.createdAt)}{r.issuedBy ? ` · by ${r.issuedBy}` : ""}{r.phone ? ` · ${r.phone}` : ""}{r.note ? ` · ${r.note}` : ""}</p>
                   <div className="mt-2"><CopyButton text={r.key} label="Copy key" /></div>
                 </li>

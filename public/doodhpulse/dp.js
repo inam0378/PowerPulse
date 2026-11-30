@@ -3,7 +3,7 @@
    Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "1.0.1";
+var VERSION = "1.1.0";
 var SUPPORT_WA = "923100007049"; // Power Pulse WhatsApp (0310-0007049)
 var SUPPORT_TXT = "0310-0007049";
 // Public half of the Power Pulse license key pair (same pair as RestoPulse). Device codes here start with MD-.
@@ -49,7 +49,9 @@ var UR = {
   "Owner PIN": "مالک کا پن", "Unlock": "کھولیں", "Opening balance": "پرانا ادھار", "Special rate": "خاص ریٹ",
   "Back": "واپس", "More": "مزید", "Udhaar": "ادھار", "Cash": "نقد", "Undo": "واپس لیں", "Deliver": "ڈیلیور",
   "Keep your data safe": "اپنا ڈیٹا محفوظ رکھیں", "Backup now": "ابھی بیک اپ کریں", "No backup for 7 days or more.": "7 دن یا زیادہ سے بیک اپ نہیں ہوا۔",
-  "Customers with udhaar": "ادھار والے گاہک", "Receipt": "رسید", "Close": "بند کریں", "Export to Excel (CSV)": "ایکسل (CSV) میں نکالیں"
+  "Customers with udhaar": "ادھار والے گاہک", "My shops": "میری دکانیں", "Open now": "ابھی کھلی ہے", "Tap to open": "کھولنے کے لیے دبائیں", "Add shop": "نئی دکان", "New shop": "نئی دکان", "Ask Power Pulse": "پاور پلس سے پوچھیں", "Switch shop": "دکان بدلیں",
+  "Each shop has its own customers, khata, delivery, rates and reports. Take a backup of each shop.": "ہر دکان کے گاہک، کھاتہ، ڈیلیوری، ریٹ اور رپورٹ الگ ہیں۔ ہر دکان کا بیک اپ الگ بنائیں۔",
+  "Your license covers": "آپ کا لائسنس", "shop(s). To add another shop, ask Power Pulse for a new key.": "دکان(وں) کے لیے ہے۔ نئی دکان کے لیے پاور پلس سے نئی کی لیں۔", "Receipt": "رسید", "Close": "بند کریں", "Export to Excel (CSV)": "ایکسل (CSV) میں نکالیں"
 };
 var LANG = "en";
 function t(s) { return LANG === "ur" && UR[s] ? UR[s] : s; }
@@ -71,17 +73,20 @@ var IC = {
   print: '<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/>',
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.5-1.8-1.3-2.3-2.3l1-1-1-2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  store: '<path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8M10 21v-5h4v5"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
 };
 function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + "</svg>"; }
 
 /* ---------------- storage (IndexedDB on this phone) ---------------- */
-var DB = null;
+var DB = null, SDB = null, CUR = "main"; // DB: main store (license, shop list). SDB: the open shop's own store.
+var GLOBAL_KEYS = ["install", "license", "clock", "pin", "lang", "shops", "curShop"];
 var META = {}, PRODUCTS = [], CUSTOMERS = [], ENTRIES = [];
-function idbOpen() {
+function idbOpen(name) {
   return new Promise(function (ok, no) {
-    var r = indexedDB.open("doodhpulse", 1);
+    var r = indexedDB.open(name || "doodhpulse", 1);
     r.onupgradeneeded = function () {
       var d = r.result;
       d.createObjectStore("meta");
@@ -94,9 +99,9 @@ function idbOpen() {
     r.onblocked = function () { no(new Error("Close other DoodhPulse windows and open the app again.")); };
   });
 }
-function idbGetAll(store) {
+function idbGetAll(store, db) {
   return new Promise(function (ok, no) {
-    var tr = DB.transaction(store, "readonly"), s = tr.objectStore(store);
+    var tr = (db || SDB).transaction(store, "readonly"), s = tr.objectStore(store);
     if (store === "meta") {
       var out = {}, c = s.openCursor();
       c.onsuccess = function () { var cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else ok(out); };
@@ -104,11 +109,17 @@ function idbGetAll(store) {
     } else { var q = s.getAll(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { no(q.error); }; }
   });
 }
-// ops: [[store, "put"|"del", value|key, key?]]
+// ops: [[store, "put"|"del", value|key, key?]]. Shop data goes to the open shop's store, app-wide keys to the main store.
+function isGlobal(o) { return o[0] === "meta" && GLOBAL_KEYS.indexOf(o[1] === "put" ? o[3] : o[2]) >= 0; }
 function write(ops) {
+  if (DB === SDB) return writeTo(DB, ops);
+  var g = ops.filter(isGlobal), sh = ops.filter(function (o) { return !isGlobal(o); });
+  return (sh.length ? writeTo(SDB, sh) : Promise.resolve()).then(function () { return g.length ? writeTo(DB, g) : null; });
+}
+function writeTo(db, ops) {
   return new Promise(function (ok, no) {
     var stores = Array.from(new Set(ops.map(function (o) { return o[0]; }))), tr;
-    try { tr = DB.transaction(stores, "readwrite", { durability: "strict" }); } catch (e) { tr = DB.transaction(stores, "readwrite"); }
+    try { tr = db.transaction(stores, "readwrite", { durability: "strict" }); } catch (e) { tr = db.transaction(stores, "readwrite"); }
     ops.forEach(function (o) {
       var s = tr.objectStore(o[0]);
       if (o[1] === "put") { if (o[0] === "meta") s.put(o[2], o[3]); else s.put(o[2]); }
@@ -161,7 +172,7 @@ function licenseState() {
   var l = META.license && verifyKey(META.license.key);
   if (!l) return { status: "inactive" };
   var exp = l.exp ? Date.parse(l.exp + "T23:59:59") : null;
-  return { status: exp && clockNow() > exp ? "expired" : "active", name: l.name, exp: l.exp || null, iat: l.iat };
+  return { status: exp && clockNow() > exp ? "expired" : "active", name: l.name, exp: l.exp || null, iat: l.iat, shops: Math.max(1, +l.dev || 1) };
 }
 
 /* ---------------- money maths ---------------- */
@@ -223,7 +234,7 @@ function confirmBox(msg, yes, onYes, danger) {
 function topbar(title, opts) {
   opts = opts || {};
   return '<header class="top">' + (opts.back ? '<button class="ib back" data-act="back" aria-label="' + t("Back") + '">' + ic("back") + "</button>" : "") +
-    "<h1>" + esc(title) + "</h1>" + (opts.right || "") + "</header>";
+    (opts.shops ? '<h1><button class="shopbtn" data-act="shops" aria-label="' + t("Switch shop") + '">' + ic("store") + "<span>" + esc(title) + "</span>" + ic("chev") + "</button></h1>" : "<h1>" + esc(title) + "</h1>") + (opts.right || "") + "</header>";
 }
 function bottomNav() {
   var v = S.view, b = function (id, icon, label) { return '<button data-go="' + id + '" class="' + (v === id ? "on" : "") + '">' + ic(icon) + "<span>" + t(label) + "</span></button>"; };
@@ -246,8 +257,9 @@ function renderGate() {
     $("#gGo").onclick = function () {
       var n = $("#gName").value.trim(); if (!n) { toast("Enter the shop name"); return; }
       LANG = $("#gLang").value;
-      write([["meta", "put", { name: n, phone: $("#gPhone").value.trim(), addr: $("#gAddr").value.trim(), footer: "Shukriya! Phir tashreef layein." }, "shop"], ["meta", "put", LANG, "lang"]])
-        .then(function () { META.shop = { name: n, phone: $("#gPhone").value.trim(), addr: $("#gAddr").value.trim(), footer: "Shukriya! Phir tashreef layein." }; META.lang = LANG; render(); });
+      var shop = { name: n, phone: $("#gPhone").value.trim(), addr: $("#gAddr").value.trim(), footer: "Shukriya! Phir tashreef layein." }, list = shopsWithName(n);
+      write([["meta", "put", shop, "shop"], ["meta", "put", LANG, "lang"], ["meta", "put", list, "shops"]])
+        .then(function () { META.shop = shop; META.lang = LANG; META.shops = list; render(); });
     };
     return true;
   }
@@ -287,10 +299,32 @@ function renderGate() {
 }
 function pinHash(p) { return sha256hex("doodhpulse-pin|" + (META.install && META.install.id) + "|" + p); }
 function responsibility() {
-  return '<div class="card" style="background:var(--amber2);border-color:#f0d19b"><h2>' + t("Keep your data safe") + '</h2><p class="mut" style="color:#6b4407">All data is saved only on this phone. Power Pulse has no copy and cannot recover it. Download a backup at least once a week and keep it on WhatsApp, Gmail or Google Drive.</p>' +
-    '<p class="ur" style="color:#6b4407;margin:0">تمام ڈیٹا صرف اسی فون میں ہے۔ ہر ہفتے بیک اپ ضرور بنائیں۔ ڈیٹا کی ذمہ داری دکاندار کی ہے۔</p></div>';
+  return '<div class="card warncard"><h2>' + t("Keep your data safe") + '</h2><p>All data is saved only on this phone. Power Pulse has no copy and cannot recover it. Download a backup at least once a week and keep it on WhatsApp, Gmail or Google Drive.</p>' +
+    '<p class="ur" style="margin:0">تمام ڈیٹا صرف اسی فون میں ہے۔ ہر ہفتے بیک اپ ضرور بنائیں۔ ڈیٹا کی ذمہ داری دکاندار کی ہے۔</p></div>';
 }
 function copy(s) { (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(function () { toast("Copied"); }, function () { toast(s); }); }
+
+/* ---------------- shops (one license can cover 2-3 dukaans; each keeps its own khata) ---------------- */
+function shopsList() { return (META.shops && META.shops.length) ? META.shops.slice() : [{ id: "main", name: (META.shop || {}).name || "Shop 1" }]; }
+function shopsWithName(n) { return shopsList().map(function (x) { return x.id === CUR ? { id: x.id, name: n } : x; }); }
+function switchShop(id) { if (id === CUR) { closeSheet(); return; } write([["meta", "put", id, "curShop"]]).then(function () { location.reload(); }); }
+function shopSheet() {
+  var list = shopsList(), allowed = licenseState().shops || 1;
+  sheet(t("My shops") + " (" + list.length + "/" + allowed + ")",
+    '<div class="list">' + list.map(function (x, i) { return '<button class="row btnrow" data-shop="' + esc(x.id) + '"><span class="i" style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--glass2);font-weight:800">' + (i + 1) + '</span><div class="grow"><div class="t">' + esc(x.name) + '</div><div class="s">' + (x.id === CUR ? t("Open now") : t("Tap to open")) + "</div></div>" + (x.id === CUR ? '<span class="pill g">' + ic("check") + "</span>" : "") + "</button>"; }).join("") + "</div>" +
+    '<p class="mut">' + t("Each shop has its own customers, khata, delivery, rates and reports. Take a backup of each shop.") + "</p>" +
+    (list.length < allowed ? '<button class="btn g full" id="shAdd">' + ic("plus") + " " + t("Add shop") + "</button>"
+      : '<div class="warnbox"><span>' + t("Your license covers") + " " + allowed + " " + t("shop(s). To add another shop, ask Power Pulse for a new key.") + '</span></div><button class="btn wa full" id="shAsk">' + ic("wa") + " " + t("Ask Power Pulse") + "</button>"), function (b) {
+    b.querySelectorAll("[data-shop]").forEach(function (el) { el.onclick = function () { switchShop(el.dataset.shop); }; });
+    var add = b.querySelector("#shAdd");
+    if (add) add.onclick = function () {
+      var id = uid(), next = list.concat([{ id: id, name: t("New shop") }]);
+      write([["meta", "put", next, "shops"], ["meta", "put", id, "curShop"]]).then(function () { location.reload(); });
+    };
+    var ask = b.querySelector("#shAsk");
+    if (ask) ask.onclick = function () { openWA(SUPPORT_WA, "DoodhPulse: I want to add one more shop.\nShop: " + (META.shop || {}).name + "\nShops now: " + list.length + "\nDevice code: " + MC); };
+  });
+}
 
 /* ---------------- views ---------------- */
 var VIEWS = {};
@@ -304,7 +338,7 @@ VIEWS.home = function () {
   var lastBk = +META.lastBackup || 0, needBk = (ENTRIES.length + CUSTOMERS.length) > 0 && Date.now() - lastBk > 7 * 864e5;
   var tile = function (go, color, icon, label) { return '<button data-go="' + go + '"><span class="i" style="background:' + color + '">' + ic(icon) + "</span>" + t(label) + "</button>"; };
   var dl = function (label, st) { var pc = st.total ? Math.round(st.done / st.total * 100) : 0; return '<button class="tile" data-go="delivery" data-shift="' + st.shift + '" style="text-align:start"><span class="lbl">' + t(label) + '</span><b class="num">' + st.done + "/" + st.total + '</b><div class="bar"><i style="width:' + pc + '%"></i></div></button>'; };
-  return topbar((META.shop || {}).name || "DoodhPulse", { right: '<button class="ib" data-go="settings" aria-label="' + t("Settings") + '">' + ic("gear") + "</button>" }) + "<main>" +
+  return topbar((META.shop || {}).name || "DoodhPulse", { shops: true, right: '<button class="ib" data-go="settings" aria-label="' + t("Settings") + '">' + ic("gear") + "</button>" }) + "<main>" +
     (needBk ? '<div class="warnbox"><span>' + t("No backup for 7 days or more.") + '</span><button class="btn sm" data-act="backup">' + t("Backup now") + "</button></div>" : "") +
     '<button class="card hero" data-go="reports" style="display:block;width:100%;text-align:start"><div class="lbl">' + t("Today's sale") + " · " + fmtDate(today) + '</div><div class="big num">' + rs(s.sale) + '</div>' +
     '<div class="g3" style="margin-top:10px"><div class="stat"><small>' + esc(milk ? pName(milk) : "Doodh") + '</small><b class="num">' + qf(mq) + " " + esc(milk ? milk.unit : "") + '</b></div><div class="stat"><small>' + esc(dahi ? pName(dahi) : "Dahi") + '</small><b class="num">' + qf(yq) + " " + esc(dahi ? dahi.unit : "") + '</b></div><div class="stat"><small>' + t("Cash received") + '</small><b class="num">' + rs(s.cash + s.pays) + "</b></div></div></button>" +
@@ -397,7 +431,7 @@ function printReceipt(e) {
 }
 function showReceipt(e) {
   var c = e.cust ? cust(e.cust) : null;
-  sheet(t("Receipt") + " #" + e.no, '<pre style="white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.45 ui-monospace,Consolas,monospace">' + esc(receiptText(e)) + "</pre>" +
+  sheet(t("Receipt") + " #" + e.no, '<pre class="receipt">' + esc(receiptText(e)) + "</pre>" +
     '<div class="btns"><button class="btn o" id="rPrint">' + ic("print") + " " + t("Print") + "</button>" + '<button class="btn wa" id="rWa">' + ic("wa") + " " + t("WhatsApp") + "</button></div>" +
     '<button class="btn g full" style="margin-top:8px" data-close>' + t("New sale") + "</button>" +
     (e.src === "counter" ? '<button class="btn o full" style="margin-top:8px;color:var(--red)" id="rDel">' + t("Delete") + " bill</button>" : ""), function (b) {
@@ -500,7 +534,7 @@ function monthlyBill(c) {
   Object.keys(lines).forEach(function (k) { var x = lines[k]; L.push(x.name + ": " + qf(x.qty) + " " + x.unit + " x " + x.rate + " = " + rs(x.amt)); });
   L.push("----------------", "This month: " + rs(total), "Paid this month: " + rs(paid), "Total balance due: " + rs(custBalance(c)));
   var txt = L.join("\n");
-  sheet(t("Monthly bill"), '<pre style="white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.45 ui-monospace,Consolas,monospace">' + esc(txt) + '</pre><div class="btns"><button class="btn wa" id="mbW">' + ic("wa") + " " + t("WhatsApp") + '</button><button class="btn o" id="mbC">Copy</button></div>', function (b) {
+  sheet(t("Monthly bill"), '<pre class="receipt">' + esc(txt) + '</pre><div class="btns"><button class="btn wa" id="mbW">' + ic("wa") + " " + t("WhatsApp") + '</button><button class="btn o" id="mbC">Copy</button></div>', function (b) {
     b.querySelector("#mbW").onclick = function () { openWA(c.phone, txt); };
     b.querySelector("#mbC").onclick = function () { copy(txt); };
   });
@@ -627,7 +661,7 @@ VIEWS.reports = function () {
   return topbar(t("Reports"), { back: true }) + "<main>" +
     '<div class="chips">' + ch("today", "Today") + ch("yest", "Yesterday") + ch("7", "Last 7 days") + ch("month", "This month") + ch("last", "Last month") + ch("custom", "Custom") + "</div>" +
     (S.range === "custom" ? '<div class="entry"><label class="f"><span>' + t("From") + '</span><input class="in" type="date" id="rF" value="' + r[0] + '"></label><label class="f"><span>' + t("To") + '</span><input class="in" type="date" id="rT" value="' + r[1] + '"></label></div>' : "") +
-    '<div class="card" style="background:#0f6b4a;color:#fff;border:0"><div style="color:#bfe6d2;font-size:12.5px">' + t("Total sale") + " · " + fmtDate(r[0]) + (r[0] !== r[1] ? " – " + fmtDate(r[1]) : "") + '</div><div class="num" style="font-size:28px;font-weight:800">' + rs(s.sale) + '</div><div style="color:#bfe6d2;font-size:12.5px">' + s.n + " bills</div></div>" +
+    '<div class="card hero green"><div class="lbl">' + t("Total sale") + " · " + fmtDate(r[0]) + (r[0] !== r[1] ? " – " + fmtDate(r[1]) : "") + '</div><div class="num" style="font-size:28px;font-weight:800">' + rs(s.sale) + '</div><div class="lbl">' + s.n + " bills</div></div>" +
     '<div class="card"><table class="t">' + row(t("Cash received"), rs(s.cash)) + row(t("Udhaar given"), rs(s.credit), "due") + row(t("Payments received"), rs(s.pays), "adv") + row(t("Expenses"), rs(s.exp), "due") +
     '<tr><td><b>' + t("Net cash in hand") + '</b></td><td class="e num"><b>' + rs(s.net) + "</b></td></tr></table></div>" +
     '<div class="card"><h2>' + t("Product-wise") + '</h2><table class="t">' + (Object.keys(s.prods).length ? Object.keys(s.prods).map(function (k) { var p = s.prods[k]; return "<tr><td>" + esc(p.name) + ' <span class="mut num">' + qf(p.qty) + " " + esc(p.unit) + '</span></td><td class="e num">' + rs(p.amt) + "</td></tr>"; }).join("") : '<tr><td class="mut">No sales</td></tr>') + "</table></div>" +
@@ -661,18 +695,20 @@ VIEWS.settings = function () {
     '<label class="f"><span>' + t("Receipt message") + '</span><input class="in" id="stF" maxlength="60" value="' + esc(shop.footer) + '"></label>' +
     '<label class="f"><span>' + t("Language") + '</span><select class="in" id="stL"><option value="en">English</option><option value="ur"' + (LANG === "ur" ? " selected" : "") + ">اردو</option></select></label>" +
     '<button class="btn g full" id="stSave">' + t("Save") + "</button></div>" +
+    '<div class="card"><h2>' + t("My shops") + '</h2><p class="mut">' + shopsList().length + " / " + (L.shops || 1) + " · " + esc(shopsList().map(function (x) { return x.name; }).join(", ")) + '</p><button class="btn o full" data-act="shops">' + ic("store") + " " + t("Switch shop") + " / " + t("Add shop") + "</button></div>" +
     '<div class="card"><h2>' + t("Owner PIN") + '</h2><p class="mut">' + (META.pin ? "PIN is on. The app asks for it when it opens." : "Optional. Stops staff or children from opening the app.") + '</p><div class="btns"><button class="btn o" id="stPin">' + (META.pin ? "Change PIN" : "Set PIN") + "</button>" + (META.pin ? '<button class="btn o" id="stPinOff">Remove PIN</button>' : "") + "</div></div>" +
     '<div class="card"><h2>' + t("Backup") + '</h2><p class="mut">Last backup: <b>' + (META.lastBackup ? fmtDate(dk(new Date(+META.lastBackup))) : "never") + "</b>. " + ENTRIES.length + " entries, " + CUSTOMERS.length + " customers. <span id=\"stStore\"></span></p>" +
     '<div class="btns"><button class="btn" data-act="backup">' + ic("save") + " " + t("Download backup") + '</button><button class="btn o" id="stRestore">' + t("Restore backup") + '</button></div><input type="file" id="stFile" accept=".json,application/json" hidden></div>' +
     responsibility() +
-    '<div class="card"><h2>' + t("License") + '</h2><table class="t"><tr><td>Status</td><td class="e"><span class="pill g">Active</span></td></tr><tr><td>Licensed to</td><td class="e">' + esc(L.name) + "</td></tr><tr><td>Valid until</td><td class=\"e num\">" + (L.exp ? fmtDate(L.exp) : "Lifetime") + '</td></tr><tr><td>' + t("Device code") + '</td><td class="e num">' + esc(MC) + '</td></tr><tr><td>Version</td><td class="e num">' + VERSION + "</td></tr></table>" +
+    '<div class="card"><h2>' + t("License") + '</h2><table class="t"><tr><td>Status</td><td class="e"><span class="pill g">Active</span></td></tr><tr><td>Licensed to</td><td class="e">' + esc(L.name) + "</td></tr><tr><td>Shops allowed</td><td class=\"e num\">" + (L.shops || 1) + "</td></tr><tr><td>Valid until</td><td class=\"e num\">" + (L.exp ? fmtDate(L.exp) : "Lifetime") + '</td></tr><tr><td>' + t("Device code") + '</td><td class="e num">' + esc(MC) + '</td></tr><tr><td>Version</td><td class="e num">' + VERSION + "</td></tr></table>" +
     '<p class="mut">Help: WhatsApp <b class="num">' + SUPPORT_TXT + "</b> · Power Pulse, Lahore</p></div></main>" + bottomNav();
 };
 function bindSettings() {
   $("#stSave").onclick = function () {
     var shop = Object.assign({}, META.shop, { name: $("#stN").value.trim() || META.shop.name, phone: $("#stP").value.trim(), addr: $("#stA").value.trim(), footer: $("#stF").value.trim() });
     LANG = $("#stL").value;
-    write([["meta", "put", shop, "shop"], ["meta", "put", LANG, "lang"]]).then(function () { META.shop = shop; META.lang = LANG; applyLang(); toast("Saved"); render(); });
+    var list = shopsWithName(shop.name);
+    write([["meta", "put", shop, "shop"], ["meta", "put", LANG, "lang"], ["meta", "put", list, "shops"]]).then(function () { META.shop = shop; META.lang = LANG; META.shops = list; applyLang(); toast("Saved"); render(); });
   };
   $("#stPin").onclick = function () {
     sheet(t("Owner PIN"), '<label class="f"><span>New PIN (4 to 8 digits)</span><input class="in num" id="np" type="password" inputmode="numeric" maxlength="8"></label><label class="f"><span>Again</span><input class="in num" id="np2" type="password" inputmode="numeric" maxlength="8"></label><button class="btn g full" id="npS">' + t("Save") + '</button><p class="mut">If you forget the PIN, Power Pulse cannot open the app for you. Keep it written somewhere safe.</p>', function (b) {
@@ -698,9 +734,9 @@ function saveFile(name, text, type) {
   function dl() { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 }
 function downloadBackup() {
-  var meta = {}; Object.keys(META).forEach(function (k) { if (["install", "license", "clock", "pin"].indexOf(k) < 0) meta[k] = META[k]; });
+  var meta = {}; Object.keys(META).forEach(function (k) { if (GLOBAL_KEYS.indexOf(k) < 0) meta[k] = META[k]; });
   var data = { app: "doodhpulse", v: 1, at: new Date().toISOString(), shop: (META.shop || {}).name, meta: meta, products: PRODUCTS, customers: CUSTOMERS, entries: ENTRIES };
-  var name = "doodhpulse-backup-" + dk() + ".json";
+  var name = "doodhpulse-backup-" + String((META.shop || {}).name || "shop").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 24) + "-" + dk() + ".json";
   saveFile(name, JSON.stringify(data), "application/json").then(function () { return setMeta("lastBackup", Date.now()); }).then(function () { toast("Backup ready. Keep it on WhatsApp, Gmail or Drive."); if (S.view === "home" || S.view === "settings") render(); }, function () { toast("Backup was not saved. Try again."); });
 }
 function restoreBackup(f) {
@@ -713,7 +749,7 @@ function restoreBackup(f) {
       d.products.forEach(function (x) { ops.push(["products", "put", x]); });
       d.customers.forEach(function (x) { ops.push(["customers", "put", x]); });
       d.entries.forEach(function (x) { ops.push(["entries", "put", x]); });
-      Object.keys(d.meta || {}).forEach(function (k) { if (["install", "license", "clock", "pin"].indexOf(k) < 0) ops.push(["meta", "put", d.meta[k], k]); });
+      Object.keys(d.meta || {}).forEach(function (k) { if (GLOBAL_KEYS.indexOf(k) < 0) ops.push(["meta", "put", d.meta[k], k]); });
       write(ops).then(function () { location.reload(); });
     }, true);
   };
@@ -753,6 +789,7 @@ APP.addEventListener("click", function (ev) {
   }
   switch (d.act) {
     case "back": back(); break;
+    case "shops": shopSheet(); break;
     case "backup": downloadBackup(); break;
     case "addCust": custForm(); break;
     case "editCust": custForm(cust(S.custId)); break;
@@ -775,8 +812,15 @@ addEventListener("popstate", function () { if ($(".sheet")) { closeSheet(); hist
 
 /* ---------------- start ---------------- */
 APP.innerHTML = '<div class="empty" style="padding-top:40vh">DoodhPulse…</div>';
-idbOpen().then(function (d) { DB = d; return Promise.all(["meta", "products", "customers", "entries"].map(idbGetAll)); }).then(function (r) {
-  META = r[0]; PRODUCTS = r[1]; CUSTOMERS = r[2]; ENTRIES = r[3];
+idbOpen().then(function (d) { DB = SDB = d; return idbGetAll("meta", DB); }).then(function (m) {
+  META = m; CUR = META.curShop || "main";
+  if (CUR === "main" || !(META.shops || []).some(function (x) { return x.id === CUR; })) { CUR = "main"; return; }
+  return idbOpen("doodhpulse-shop-" + CUR).then(function (d) { SDB = d; return idbGetAll("meta", SDB); }).then(function (sm) {
+    Object.keys(META).forEach(function (k) { if (GLOBAL_KEYS.indexOf(k) < 0) delete META[k]; });
+    Object.assign(META, sm);
+  });
+}).then(function () { return Promise.all(["products", "customers", "entries"].map(function (st) { return idbGetAll(st, SDB); })); }).then(function (r) {
+  PRODUCTS = r[0]; CUSTOMERS = r[1]; ENTRIES = r[2];
   var ops = [];
   if (!META.install) { META.install = { id: uid() + uid(), at: Date.now() }; ops.push(["meta", "put", META.install, "install"]); }
   if (!PRODUCTS.length) DEFAULT_PRODUCTS.forEach(function (p, i) { var row = Object.assign({ id: uid(), sort: i + 1 }, p); PRODUCTS.push(row); ops.push(["products", "put", row]); });
