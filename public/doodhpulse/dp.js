@@ -3,11 +3,11 @@
    Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "1.1.0";
+var VERSION = "1.1.1";
 var SUPPORT_WA = "923100007049"; // Power Pulse WhatsApp (0310-0007049)
 var SUPPORT_TXT = "0310-0007049";
 // Public half of the Power Pulse license key pair (same pair as RestoPulse). Device codes here start with MD-.
-var LICENSE_PUBLIC_KEY = "MCowBQYDK2VwAyEAVho+IQcgjVHFSStEJGUa55LXYi8TYaTDCkaEZiCqc1Q=";
+var LICENSE_PUBLIC_KEY = "MCowBQYDK2VwAyEAvU4uzKGqmXMITmDBlMD5J4uQtp9JdothcTiAZTWEdvo="; // DoodhPulse own key pair (made in the mobile license maker), separate from RestoPulse
 
 /* ---------------- helpers ---------------- */
 var $ = function (s, r) { return (r || document).querySelector(s); };

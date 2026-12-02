@@ -4,7 +4,7 @@ import { PageHeader, Empty } from "@/components/admin/PageHeader";
 import { AdminForm } from "@/components/admin/AdminForm";
 import { Section, Select, Text } from "@/components/admin/Fields";
 import { CopyButton } from "@/components/admin/CopyButton";
-import { LICENSE_ENV, signerStatus } from "@/lib/license";
+import { LICENSE_ENV, MILK_ENV, signerStatus } from "@/lib/license";
 import { issueLicense } from "./actions";
 
 export const metadata = { title: "RestoPulse licenses" };
@@ -28,6 +28,7 @@ const waLink = (phone: string, text: string) => {
 export default async function Licenses({ searchParams }: { searchParams: Promise<{ issued?: string; q?: string }> }) {
   const sp = await searchParams;
   const status = signerStatus();
+  const milkStatus = signerStatus("MILK");
   const q = (sp.q || "").trim();
   const [rows, issued, counts] = await Promise.all([
     prisma.license.findMany({
@@ -56,6 +57,13 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
           </ol>
           <p className="mt-3 text-text-2">The key stays only in Vercel. It is never shown on this page, saved in the database or sent to clients.</p>
         </div>
+      )}
+
+      {milkStatus !== "ok" && (
+        <p role="status" className="mb-8 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm leading-relaxed text-text-2">
+          <b className="text-text">DoodhPulse (MD-) keys</b> use their own signing key, made on your phone in the mobile license maker. Make DoodhPulse keys there, or, to make them here too, add the backup .pem from that app in Vercel as <code className="rounded bg-white/10 px-1.5 py-0.5 text-text">{MILK_ENV}</code> (Sensitive) and redeploy.
+          {milkStatus === "mismatch" && <span className="mt-1 block text-warning">The {MILK_ENV} on the server does not match the DoodhPulse app.</span>}
+        </p>
       )}
 
       {issued && msg && (
