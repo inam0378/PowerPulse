@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { ProductDirectory } from "@/components/sections/ProductDirectory";
 import { ProductCard } from "@/components/sections/ProductCard";
+import { DoodhPulseBand } from "@/components/sections/DoodhPulseBand";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getCategoriesWithCounts, getPublicProducts } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Software",
-  description: "Browse every PowerPulse software product: business management, CRM, POS, HR & payroll, property, pharmacy, restaurant and more.",
+  description: "Browse every PowerPulse software product: business management, CRM, POS, HR & payroll, property, pharmacy, restaurant, milk shop (DoodhPulse) and more.",
   alternates: { canonical: "/software" },
 };
 
@@ -17,6 +18,8 @@ export default async function SoftwarePage({ searchParams }: { searchParams: Pro
     <div className="pt-32 pb-12">
       <div className="container-pp">
         <SectionHeading as="h1" eyebrow="Software directory" title={<>Every PowerPulse <span className="text-gradient">product</span>, in one place</>} body="Each product is independent. Pick exactly what your business needs." />
+
+        <DoodhPulseBand />
 
         {newReleases.length > 0 && (
           <section aria-labelledby="new-releases" className="mt-16">

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/doodhpulse/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DoodhPulse · Milk shop app</title>
+<link rel="canonical" href="https://power-pulse-six.vercel.app/software/doodhpulse">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DoodhPulse: milk shop app that works offline">
+<meta property="og:description" content="Doodh ka hisab mobile par: delivery, khata, udhaar, counter sale. Works without internet.">
+<meta property="og:image" content="/doodhpulse/icon-512.png">
+<meta name="description" content="DoodhPulse: offline milk shop app for Pakistan. Counter sale, morning and evening delivery, customer khata, reports and receipts on one phone, with no internet. Data stays on the phone.">
+<link rel="manifest" href="/doodhpulse/manifest.webmanifest">
+<meta name="theme-color" content="#081a33">
+<link rel="icon" href="/doodhpulse/icon-192.png">
+<link rel="apple-touch-icon" href="/doodhpulse/apple-touch-icon.png">
+<style>
+:root{--bg0:#081a33;--bg1:#0b2f57;--bg2:#0b4f5c;--glass:rgba(255,255,255,.10);--glass2:rgba(255,255,255,.16);--line:rgba(255,255,255,.20);--line2:rgba(255,255,255,.32);--fg:#f3f8ff;--mut:#c4d3ea;--green:#7fe3a8;--amber:#ffd38a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Nastaliq Urdu",sans-serif;min-height:100vh;
+  background-color:var(--bg0);
+  background-image:radial-gradient(60vmax 60vmax at 0% 0%,rgba(64,140,255,.45),transparent 60%),radial-gradient(55vmax 55vmax at 100% 30%,rgba(24,200,170,.32),transparent 60%),radial-gradient(50vmax 50vmax at 30% 100%,rgba(140,90,255,.30),transparent 60%),linear-gradient(160deg,var(--bg0),var(--bg1) 50%,var(--bg2));
+  background-attachment:fixed}
+.wrap{max-width:980px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.2)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(20,52,92,.92)}}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:56px;height:56px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.brand{font-weight:800;font-size:22px}
+.brand small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 8px}
+.tag{font-size:12.5px;font-weight:800;letter-spacing:.06em;border-radius:99px;padding:5px 12px;background:var(--glass2);border:1px solid var(--line2)}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.12;margin:8px 0 10px;text-wrap:balance}
+.lead{color:#dbe6f7;max-width:60ch;margin:0 0 8px}
+.ur{direction:rtl;text-align:right;font-size:17px;line-height:1.9}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;font-weight:800;font-size:16px;text-decoration:none;border:1px solid var(--line2);color:#fff;background:var(--glass2);cursor:pointer}
+.btn.g{background:linear-gradient(140deg,#159c56,#0f7a43);border-color:rgba(255,255,255,.35)}
+.btn[hidden]{display:none}
+.note{font-size:13.5px;color:var(--mut);margin-top:10px;min-height:20px}
+h2{font-size:22px;margin:40px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{padding:18px;min-width:0}
+.card h3{font-size:17px;margin:0 0 6px}
+.card p,.card li{color:#dbe6f7;font-size:15px;margin:4px 0}
+.card ul,.card ol{margin:6px 0 0;padding-inline-start:20px}
+.card .ur{font-size:15.5px;color:#e7eefb}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.price{padding:22px 18px;display:flex;flex-direction:column;gap:6px}
+.price.best{border-color:rgba(127,227,168,.7);box-shadow:0 0 0 2px rgba(127,227,168,.35),0 10px 30px rgba(0,0,0,.25)}
+.price .name{font-weight:800;font-size:16px}
+.price .amt{font-size:34px;font-weight:800;line-height:1.1}
+.price .amt small{font-size:15px;font-weight:600;color:var(--mut)}
+.price .badge{align-self:flex-start;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;background:rgba(46,204,113,.2);color:var(--green)}
+.price ul{margin:8px 0 0;padding-inline-start:20px;color:#dbe6f7;font-size:14.5px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--mut);font-size:13px}
+td.e,th.e{text-align:end}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.resp{padding:18px;margin-top:40px;background:rgba(255,190,80,.14);border-color:rgba(255,200,110,.45)}
+.resp h3{margin:0 0 6px;color:var(--amber)}
+.resp p{margin:6px 0;font-size:15px}
+.foot{margin-top:34px;color:var(--mut);font-size:14px}
+.foot b{color:var(--fg)}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="/doodhpulse/icon-192.png" alt=""><div class="brand">DoodhPulse<small>by Power Pulse, Lahore</small></div></div>
+
+  <div class="tags"><span class="tag">MILK SHOP</span><span class="tag">OFFLINE</span><span class="tag">URDU + ENGLISH</span><span class="tag">2–5 DUKAANEIN</span></div>
+  <h1>Doodh ki dukaan ka poora hisaab, ek phone par, internet ke baghair</h1>
+  <p class="ur">کاپی رجسٹر چھوڑیں۔ صبح شام کی ڈیلیوری، گاہکوں کا ادھار، کاؤنٹر سیل اور روزانہ کی رپورٹ، سب ایک فون پر۔</p>
+  <p class="lead">Counter sale, morning and evening delivery, customer khata (udhaar), receipts on WhatsApp or a thermal printer, and the day's report. Works with WiFi and mobile data switched off.</p>
+  <div class="btns">
+    <a class="btn g" href="/doodhpulse/DoodhPulse.apk" download="DoodhPulse.apk">⬇ Download Android app (APK)</a>
+    <button class="btn g" id="inst" hidden>Install on this phone</button>
+    <a class="btn g" id="open" href="/doodhpulse/app.html">Open DoodhPulse</a>
+    <a class="btn" href="https://wa.me/923100007049?text=DoodhPulse%20ke%20baare%20mein%20maloomat%20chahiye">WhatsApp 0310-0007049</a>
+  </div>
+  <div class="note" id="note"></div>
+
+  <h2>Dukaandar ko kya milta hai</h2>
+  <div class="grid">
+    <div class="glass card"><h3>Udhaar ka pakka hisaab</h3><p>Every customer has a khata with a running balance. Send the balance or the month's bill on WhatsApp in one tap. No more arguments over the copy.</p><p class="ur">ہر گاہک کا کھاتہ، ایک بٹن سے واٹس ایپ پر بل۔</p></div>
+    <div class="glass card"><h3>Subah aur shaam ki delivery</h3><p>Set each house's daily milk once. Tick as the delivery boy goes, or mark all delivered. The amount goes to the khata on its own.</p><p class="ur">روزانہ کی مقدار ایک بار لکھیں، ٹک کریں، کھاتے میں خود چلا جائے گا۔</p></div>
+    <div class="glass card"><h3>Tez counter sale</h3><p>Tap Rs 100 and it works out the kg. ½, 1, 2 kg buttons. Receipt on WhatsApp or a 58 mm printer.</p><p class="ur">سو روپے کا دودھ؟ ایک بٹن، کلو خود بن جائے گا۔</p></div>
+    <div class="glass card"><h3>Roz ki report</h3><p>Today's sale, cash in hand, udhaar given and received, expenses, and milk and dahi sold. Send it to the owner on WhatsApp.</p><p class="ur">مالک کو روزانہ رپورٹ واٹس ایپ پر۔</p></div>
+    <div class="glass card"><h3>2–5 dukaanein, alag alag khata</h3><p>Own more than one shop? Each shop keeps its own customers, rates, delivery and reports on the same phone. Switch with one tap.</p><p class="ur">ایک سے زیادہ دکانیں؟ ہر دکان کا حساب الگ، ایک ہی فون پر۔</p></div>
+    <div class="glass card"><h3>Internet ki zaroorat nahi</h3><p>Everything is saved on the phone. No monthly internet bill, no server, works in any gali.</p><p class="ur">انٹرنیٹ کے بغیر چلتا ہے۔</p></div>
+  </div>
+
+  <h2>Price list</h2>
+  <div class="prices">
+    <div class="glass price"><span class="name">Mahana · ماہانہ</span><span class="amt num">Rs 999 <small>/ month</small></span><span class="small">1 dukaan, 1 phone</span>
+      <ul><li>All features</li><li>WhatsApp help</li></ul></div>
+    <div class="glass price best"><span class="badge">SABSE BEHTAR · 33% bachat</span><span class="name">Saalana · سالانہ</span><span class="amt num">Rs 7,999 <small>/ year</small></span><span class="small">1 dukaan, 1 phone</span>
+      <ul><li>All features</li><li>Setup on the phone included</li><li>Priority WhatsApp help</li></ul></div>
+    <div class="glass price"><span class="name">Lifetime · ہمیشہ کے لیے</span><span class="amt num">Rs 19,999 <small>one time</small></span><span class="small">1 dukaan, 1 phone</span>
+      <ul><li>Pay once, no renewal</li><li>Setup included</li></ul></div>
+  </div>
+  <div class="glass card" style="margin-top:14px">
+    <h3>Extra dukaan aur doosri cheezein</h3>
+    <table>
+      <thead><tr><th>Item</th><th class="e">Price</th></tr></thead>
+      <tbody>
+        <tr><td>Each extra dukaan on the same phone (2nd to 5th)</td><td class="e num">Rs 499 / month · Rs 3,999 / year · Rs 9,999 lifetime</td></tr>
+        <tr><td>Free trial</td><td class="e num">7 days</td></tr>
+        <tr><td>Setup and training at the shop (Lahore)</td><td class="e num">Rs 1,000</td></tr>
+        <tr><td>New key after changing phone or clearing Chrome data</td><td class="e num">Free once a year</td></tr>
+        <tr><td>58 mm Bluetooth thermal printer</td><td class="e">Market price, ask us</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Prices in Pakistani rupees. Example: 2 dukaanein on the yearly plan = Rs 7,999 + Rs 3,999 = <b class="num">Rs 11,998 / year</b>.</p>
+  </div>
+
+  <h2>Install</h2>
+  <div class="grid">
+    <div class="glass card"><h3>Android app (APK)</h3>
+      <ol>
+        <li>Tap <b>Download Android app (APK)</b> above (90 KB).</li>
+        <li>Open the downloaded file. If Android asks, allow <b>Install unknown apps</b> for Chrome or Files.</li>
+        <li>Tap <b>Install</b>, then open <b>DoodhPulse</b>. No internet is needed after this.</li>
+      </ol></div>
+    <div class="glass card"><h3>Chrome se install (bina APK)</h3>
+      <ol>
+        <li>Open this page in <b>Google Chrome</b> on the phone (internet needed only now).</li>
+        <li>Tap <b>Install on this phone</b>, or Chrome menu <b>⋮</b> → <b>Install app</b>.</li>
+        <li>Open <b>DoodhPulse</b> from the home screen once while online.</li>
+        <li>Switch the internet off. It keeps working.</li>
+      </ol></div>
+    <div class="glass card"><h3>Pehli dafa</h3>
+      <ul>
+        <li>Enter the shop name, phone and language.</li>
+        <li>Send the <b>device code</b> (MD-…) to Power Pulse on WhatsApp.</li>
+        <li>Paste the license key you get back. Done.</li>
+      </ul></div>
+    <div class="glass card"><h3>Backup</h3>
+      <ul>
+        <li>Home → <b>Backup</b>. Share the file to your own WhatsApp, Gmail or Google Drive.</li>
+        <li>Do it at least once a week, for each dukaan.</li>
+        <li>A new phone restores from this file and needs a new key.</li>
+      </ul></div>
+  </div>
+
+  <div class="glass resp" id="responsibility">
+    <h3>Your data, your responsibility</h3>
+    <p>All data is saved <b>only inside this phone</b>. It is never sent to Power Pulse or to any server, so Power Pulse has no copy and cannot recover it. If the app or Chrome's data is cleared, or the phone is reset, lost or damaged, the data is gone unless you have a backup file.</p>
+    <p class="ur">تمام ڈیٹا صرف اسی فون میں محفوظ ہوتا ہے۔ اس ڈیٹا کی مکمل ذمہ داری صرف دکاندار کی ہے، پاور پلس کی نہیں۔ ہر ہفتے بیک اپ فائل ضرور بنائیں۔</p>
+  </div>
+
+  <p class="foot">License, help or a demo: WhatsApp <b class="num">0310-0007049</b> · Power Pulse, Lahore. Needs Android 8 or newer with an up-to-date Google Chrome.</p>
+</div>
+<script>
+(function(){
+  var inst=document.getElementById("inst"),note=document.getElementById("note"),ev=null;
+  var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("/doodhpulse/sw.js",{scope:"/doodhpulse/"}).then(function(r){return navigator.serviceWorker.ready}).then(function(){if(!standalone)note.textContent="Ready to work offline on this phone."}).catch(function(){note.textContent="Offline files could not be saved. Use Google Chrome, not Incognito."})}
+  else note.textContent="This browser cannot install DoodhPulse. Please use Google Chrome.";
+  addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;inst.hidden=false});
+  inst.onclick=function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(c){if(c.outcome==="accepted"){inst.hidden=true;note.textContent="Installed. Open DoodhPulse from the home screen."}ev=null})};
+  addEventListener("appinstalled",function(){inst.hidden=true;note.textContent="Installed. Open DoodhPulse from the home screen."});
+  if(standalone)location.replace("/doodhpulse/app.html");
+})();
+</script>
+</body>
+</html>
