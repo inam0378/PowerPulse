@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "PowerPulse", url: siteUrl, images: ["/opengraph-image"] },
   twitter: { card: "summary_large_image" },
   icons: { icon: "/icon.svg" },
+  // Google Search Console: set GOOGLE_SITE_VERIFICATION in Vercel to the code from the "HTML tag" method.
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export const viewport: Viewport = { themeColor: "#050816", width: "device-width", initialScale: 1 };

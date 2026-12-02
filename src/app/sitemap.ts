@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   return [
     ...pages,
+    { url: `${base}/software/doodhpulse`, changeFrequency: "weekly" as const, priority: 0.9 },
     ...products.map((p) => ({ url: `${base}/software/${p.slug}`, lastModified: p.updatedAt, priority: 0.7 })),
     ...projects.map((p) => ({ url: `${base}/projects/${p.slug}`, lastModified: p.updatedAt, priority: 0.5 })),
   ];
