@@ -81,6 +81,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                recreate();
+                return true;
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (HOST.equals(u.getHost())) return false;
@@ -104,48 +110,59 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state); else web.loadUrl(START);
     }
 
+    void toast(final String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_SHORT).show()); }
+
     void openExternal(String url) {
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show();
+        } catch (Throwable e) {
+            Toast.makeText(this, "No app can open this link (is WhatsApp installed?)", Toast.LENGTH_SHORT).show();
         }
     }
 
     class Bridge {
         @JavascriptInterface
         public void openUrl(final String url) {
+            try { openUrlSafe(url); } catch (Throwable t) { }
+        }
+
+        private void openUrlSafe(final String url) {
             if (url == null || !(url.startsWith("https://") || url.startsWith("whatsapp:") || url.startsWith("tel:"))) return;
             runOnUiThread(() -> openExternal(url));
         }
 
+        // Never let an exception escape a bridge method: it would close the app.
         @JavascriptInterface
-        public void shareFile(String name, String text, String type) throws Exception {
-            String safe = name.replaceAll("[^A-Za-z0-9._-]", "-");
+        public boolean shareFile(String name, String text, String type) {
+            try { doShare(name, text, type); return true; } catch (Throwable t) { return false; }
+        }
+
+        private void doShare(String name, String text, String type) throws Exception {
+            String safe = (name == null ? "doodhpulse.txt" : name).replaceAll("[^A-Za-z0-9._-]", "-");
             File dir = new File(getCacheDir(), "share");
             dir.mkdirs();
             File f = new File(dir, safe);
             try (FileOutputStream out = new FileOutputStream(f)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
             final Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/" + Uri.encode(safe));
             final String mime = type == null || type.isEmpty() ? "application/octet-stream" : type;
-            runOnUiThread(() -> {
+            runOnUiThread(() -> { try {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType(mime);
                 i.putExtra(Intent.EXTRA_STREAM, uri);
                 i.putExtra(Intent.EXTRA_SUBJECT, safe);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(Intent.createChooser(i, "Save or send " + safe));
-            });
+            } catch (Throwable t) { toast("Could not open the share menu"); } });
         }
 
         @JavascriptInterface
         public void print() {
-            runOnUiThread(() -> {
+            runOnUiThread(() -> { try {
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                 pm.print("DoodhPulse receipt", web.createPrintDocumentAdapter("DoodhPulse receipt"), new PrintAttributes.Builder().build());
-            });
+            } catch (Throwable t) { toast("Printing is not available on this phone"); } });
         }
     }
 

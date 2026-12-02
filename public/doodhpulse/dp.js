@@ -728,7 +728,7 @@ function bindSettings() {
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (s) { var el = $("#stStore"); if (el) el.textContent = "Using " + (s.usage / 1048576).toFixed(1) + " MB."; });
 }
 function saveFile(name, text, type) {
-  if (NATIVE) { try { NATIVE.shareFile(name, text, type); return Promise.resolve(); } catch (e) { return Promise.reject(e); } }
+  if (NATIVE) { var ok = false; try { ok = NATIVE.shareFile(name, text, type); } catch (e) {} return ok ? Promise.resolve() : Promise.reject(new Error("share")); }
   var blob = new Blob([text], { type: type });
   var file; try { file = new File([blob], name, { type: type }); } catch (e) {}
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
