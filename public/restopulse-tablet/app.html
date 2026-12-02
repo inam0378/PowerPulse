@@ -620,6 +620,12 @@ a.btn{text-decoration:none;color:var(--fg);display:inline-block}
  .acts .btn{padding:9px 8px}
  .acts.dine .pay{padding:10px 8px}
 }
+/* start fresh */
+.fresh2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fresh2>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.fresh2>div:first-child{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.fresh2 ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
+@media (max-width:460px){.fresh2{grid-template-columns:1fr}}
 </style><style>#root{height:100%}</style><div id="root"></div>
 <div id="printArea"></div>
 
@@ -1319,7 +1325,7 @@ function printHTML(html){ /* prints in a hidden frame so the receipt and the kit
 }html.m460{
  .acts.dine{grid-template-columns:1fr 1fr 1.25fr}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}</style></body></html>`);d.close();
+}html.m460{.fresh2{grid-template-columns:1fr}}</style></body></html>`);d.close();
   const go=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast("Could not print",true)}setTimeout(()=>f.remove(),60000)};
   const imgs=[...d.images].filter(i=>!i.complete);imgs.length?Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(go,50)):setTimeout(go,150);
 }
@@ -2291,8 +2297,9 @@ async function offlineCard(){
    <h3 style="font-size:15px;margin-top:16px">Move to Cloud</h3>
    <p class="muted" style="font-size:13px;margin-top:0">See your sales from anywhere, on any device, without keeping the counter PC on. Our team moves your menu, settings and orders for you.</p>
    <button class="btn y" id="ol_mv" type="button">Move to Cloud</button>
+   ${freshHTML(false)}
    <h3 style="font-size:15px;margin-top:16px">License key</h3><div id="ol_lic"></div>`;
-  licBox($("#ol_lic"),I.license);
+  licBox($("#ol_lic"),I.license);$("#ol_fresh").onclick=()=>freshModal(false);
   $("#ol_more").onclick=e=>{e.preventDefault();contactTeam("Contact our team","I would like to add more devices to RestoPulse.")};
   $("#ol_mv").onclick=()=>contactTeam("Contact our team");
   c.querySelectorAll("[data-odv]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Sure?";return}busy(b,async()=>{await rpc("offline_remove_device",{p_key:b.dataset.odv});toast("Device removed");offlineCard()})});
@@ -2322,8 +2329,9 @@ function tabletCard(c,I){
    <div class="row" style="gap:8px"><button class="btn y" id="ol_dl" type="button">Download backup file</button><label class="btn bad" style="cursor:pointer">Restore from backup<input type="file" id="ol_rs" accept=".json,application/json" hidden></label></div>
    <h3 style="font-size:15px;margin-top:16px">Printing</h3>
    <p class="muted" style="font-size:13px;margin-top:0">Print uses Android's print system. A thermal printer needs its print service app (from the Play Store) installed and switched on in Android Settings → Connected devices → Printing. Choose the 58 mm or 80 mm receipt width above.</p>
+   ${freshHTML(true)}
    <h3 style="font-size:15px;margin-top:16px">License key</h3><div id="ol_lic"></div>`;
-  licBox($("#ol_lic"),I.license);
+  licBox($("#ol_lic"),I.license);$("#ol_fresh").onclick=()=>freshModal(true);
   $("#ol_more").onclick=e=>{e.preventDefault();contactTeam("Contact our team","I use RestoPulse Tablet (offline).")};
   $("#ol_dl").onclick=()=>busy($("#ol_dl"),async()=>{const r=await fetch("/api/export",{headers:{Authorization:"Bearer "+offTok()}});if(!r.ok)return toast("Download failed",true);
     const b=await r.blob(),a=document.createElement("a"),nm="RestoPulse-Tablet-backup-"+new Date().toISOString().slice(0,10)+".json";a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast("Saved to Downloads: "+nm);setTimeout(offlineCard,800)});
@@ -2331,6 +2339,32 @@ function tabletCard(c,I){
     if(!confirm("Restoring will replace ALL data on this device (menu, orders, staff) with the data in the backup file. Download a backup of the current data first if you may need it. Continue?"))return;
     try{const r=await fetch("/api/import",{method:"POST",headers:{Authorization:"Bearer "+offTok(),"Content-Type":"application/json"},body:await f.text()});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Restore failed");
       if(window.rpRestoreNote&&window.rpRestoreNote())return;toast("Backup restored. Please log in again.");setTimeout(()=>logout(),1200)}catch(x){toast(x.message,true)}};
+}
+
+/* ============ start fresh: delete test sales (owner) ============ */
+function freshHTML(tablet){
+  return `<h3 style="font-size:15px;margin-top:16px">Start fresh</h3>
+   <p class="muted" style="font-size:13px;margin-top:0">Use this once after testing, before the restaurant starts real billing. It deletes every bill, KOT, open table, khata account and supplier entry, so sales start from zero and bill numbers start again from 1. The menu, photos, staff, waiters, settings and license stay. ${tablet?"A backup file is downloaded first.":"A backup is made first."}</p>
+   <button class="btn bad" id="ol_fresh" type="button">Start fresh: delete test sales</button>`;
+}
+function freshModal(tablet){
+  const m=modal(`<h2>Delete all test sales?</h2>
+   <div class="fresh2"><div><b>Deleted</b><ul><li>All bills and receipts</li><li>Sales in Dashboard and Reports</li><li>KOTs and open tables</li><li>Khata customers and payments</li><li>Suppliers, purchases and payments</li></ul></div>
+    <div><b>Kept</b><ul><li>Menu and photos</li><li>Staff and passwords</li><li>Waiters and tables</li><li>Settings and receipt design</li><li>License</li></ul></div></div>
+   <p class="muted" style="font-size:12.5px;margin:10px 0 0">Stock counts are not changed. If testing used up stock, correct it in Inventory afterwards.</p>
+   <label class="f" style="margin-top:12px">Type DELETE to confirm<input class="in" id="fr_t" autocomplete="off" spellcheck="false" autofocus></label>
+   <p class="bad-t" id="fr_e" style="min-height:18px"></p>
+   <div class="row" style="justify-content:flex-end"><button class="btn" id="x">Cancel</button><button class="btn bad" id="ok" disabled>Delete test sales</button></div>`);
+  const t=m.querySelector("#fr_t"),ok=m.querySelector("#ok");
+  t.oninput=()=>{ok.disabled=t.value.trim().toUpperCase()!=="DELETE"};
+  m.querySelector("#x").onclick=()=>close();
+  ok.onclick=()=>busy(ok,async()=>{try{
+    if(tablet){const r=await fetch("/api/export",{headers:{Authorization:"Bearer "+offTok()}});if(!r.ok)throw new Error("Could not download the backup file, so nothing was deleted.");
+      await downloadBlob(await r.blob(),"RestoPulse-Tablet-backup-before-start-fresh-"+new Date().toISOString().slice(0,10)+".json")}
+    const r=await rpc("start_fresh",{p:{confirm:t.value}});
+    S.held=[];saveHeld();UI.cart=newCart();UI.kh=null;UI.sp=null;await pull();close();render();
+    toast(`Done. ${r.orders} test bill${r.orders==1?"":"s"} deleted. Sales start from zero.`+(r.backup?" Backup: "+r.backup:""));
+  }catch(e){m.querySelector("#fr_e").textContent=e.message}});
 }
 
 /* ============ staff permissions ============ */
@@ -2582,4 +2616,4 @@ function claimScreen(tok){
 }html.m460{
  .acts.dine{grid-template-columns:1fr 1fr 1.25fr}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}</style></body></html>
+}html.m460{.fresh2{grid-template-columns:1fr}}</style></body></html>

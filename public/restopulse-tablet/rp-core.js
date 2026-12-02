@@ -974,6 +974,16 @@ R.offline_remove_device = function () { return null; };
 R.offline_backup_now = function (s) { ctx(s, "owner", false); return { file: "Use “Download backup file”." }; };
 R.offline_move_to_cloud = function () { fail("Contact the RestoPulse team to move to the cloud version."); };
 
+// owner removes test bills before the restaurant starts for real: menu, photos, staff, waiters, settings and license stay
+R.start_fresh = function (s, a) {
+  var u = ctx(s, "owner", false), p = (a && a.p) || {};
+  if (String(p.confirm || "").trim().toUpperCase() !== "DELETE") fail("Type DELETE to confirm.");
+  var n = ORDERS.length;
+  ORDERS = []; BYNO.clear(); BYKEY.clear(); SALES.clear(); dirtyOrders.clear();
+  DOCS = {}; save("docs"); setMeta("seq", 0);
+  audit(u.name, "data.start_fresh", { orders: n });
+  return flush(true).then(function () { return { orders: n }; });
+};
 function exportJson() {
   return { app: "RestoPulse", tablet: true, version: VERSION, exported: now(), business: getMeta("business"), settings: settings(), seq: getMeta("seq", 0), items: allItems(),
     orders: ORDERS.slice().sort(function (a, b) { return a.ts - b.ts; }).map(function (r) { return Object.assign(orderData(r), { cost: r.cost }); }),
