@@ -3,7 +3,7 @@
    Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "1.1.2";
+var VERSION = "1.1.3";
 var SUPPORT_WA = "923100007049"; // Power Pulse WhatsApp (0310-0007049)
 var SUPPORT_TXT = "0310-0007049";
 // Public half of the Power Pulse license key pair (same pair as RestoPulse). Device codes here start with MD-.

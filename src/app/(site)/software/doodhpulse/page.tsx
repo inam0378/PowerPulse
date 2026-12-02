@@ -116,9 +116,10 @@ export default function DoodhPulsePage() {
                 Doodh ka poora hisab ek mobile par: roz ki delivery, customer khata aur udhaar, counter sale, aur mahine ka bill WhatsApp par. For dairy and milk shop owners across Pakistan.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href="/doodhpulse/index.html" className={buttonClass("secondary", "lg", "!border-[#5ec8ff] !bg-[#5ec8ff] !text-[#04121f] hover:!bg-[#8bd8ff]")}>
-                  Install DoodhPulse <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                <a href="/doodhpulse/DoodhPulse.apk" download="DoodhPulse.apk" className={buttonClass("secondary", "lg", "!border-[#5ec8ff] !bg-[#5ec8ff] !text-[#04121f] hover:!bg-[#8bd8ff]")}>
+                  Download Android APK <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </a>
+                <a href="/doodhpulse/index.html" className={buttonClass("secondary", "lg")}>Install from Chrome</a>
                 <a href="/doodhpulse/app.html" className={buttonClass("secondary", "lg")}>Open the app</a>
                 <a href="https://wa.me/923100007049?text=DoodhPulse%20license" className={buttonClass("ghost", "lg")} rel="noopener">WhatsApp for license</a>
               </div>

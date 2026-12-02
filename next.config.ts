@@ -19,6 +19,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // DoodhPulse Android app download
+        source: "/doodhpulse/:file*.apk",
+        headers: [
+          { key: "Content-Type", value: "application/vnd.android.package-archive" },
+          { key: "Content-Disposition", value: 'attachment; filename="DoodhPulse.apk"' },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
+      {
         // RestoPulse Tablet (offline PWA): the barcode scanner may use the tablet camera
         source: "/restopulse-tablet/:path*",
         headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }],
