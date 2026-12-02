@@ -2,7 +2,7 @@
    All data stays on this tablet/phone (IndexedDB). Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "Tablet 1.0.0";
+var VERSION = "Tablet 1.2.0";
 var CONTACT = "Contact the RestoPulse team:\nWhatsApp: 0310-0007049";
 // Public half of the Power Pulse license key (same key pair as the PC version).
 var LICENSE_PUBLIC_KEY = "MCowBQYDK2VwAyEAVho+IQcgjVHFSStEJGUa55LXYi8TYaTDCkaEZiCqc1Q=";
@@ -73,7 +73,8 @@ function calcOrder(o, s, ctx) {
   const offd = Math.min(ev.discount, sub - legacy);
   let disc = o.discType === "pct" ? (sub - legacy - offd) * (Number(o.disc) || 0) / 100 : (Number(o.disc) || 0);
   disc = Math.min(Math.max(disc, 0), sub - legacy - offd);
-  const rate = o.pay && o.pay !== "cash" ? Number(s.cardTax) || 0 : Number(s.cashTax) || 0;
+  // 1.7: tax is switched off unless the owner turns it on (Settings → Tax)
+  const rate = !s.taxOn ? 0 : o.pay && o.pay !== "cash" && o.pay !== "khata" ? Number(s.cardTax) || 0 : Number(s.cashTax) || 0;
   const base = sub - legacy - offd - disc;
   const tax = s.taxOnTop ? base * rate / 100 : base - base / (1 + rate / 100);
   const fee = o.type === "Delivery" ? Number(s.deliveryFee) || 0 : 0;
@@ -104,7 +105,7 @@ var REPJS = (function () {
    - A4 PDF writer with no dependencies (works with no internet) */
 
 
-const PAY = { cash: "Cash", card: "Card", wallet: "Mobile Wallet", bank: "Bank Transfer" };
+const PAY = { cash: "Cash", card: "Card", wallet: "Mobile Wallet", bank: "Bank Transfer", khata: "Khata (Credit)" };
 const pad = (n, w = 2) => String(n).padStart(w, "0");
 const localStamp = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -112,6 +113,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (s) => DATE_RE.test(String(s || "")) && ymd(new Date(s + "T12:00:00")) === s;
 
 function init(db) {
+  // 1.7 adds "Khata (Credit)" as a payment method: the sales table is only a copy of the orders, so rebuild it
+  const old = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='sales'").get();
+  if (old && !/Khata/.test(old.sql)) db.exec("DROP TABLE sales");
   db.exec(`CREATE TABLE IF NOT EXISTS sales(
     id TEXT PRIMARY KEY,
     invoice_number TEXT NOT NULL UNIQUE,
@@ -121,7 +125,7 @@ function init(db) {
     discount INTEGER NOT NULL DEFAULT 0,
     tax INTEGER NOT NULL DEFAULT 0,
     net_total INTEGER NOT NULL DEFAULT 0,
-    payment_method TEXT NOT NULL CHECK(payment_method IN ('Cash','Card','Mobile Wallet','Bank Transfer')),
+    payment_method TEXT NOT NULL CHECK(payment_method IN ('Cash','Card','Mobile Wallet','Bank Transfer','Khata (Credit)')),
     status TEXT NOT NULL CHECK(status IN ('Completed','Refunded')));
   CREATE INDEX IF NOT EXISTS sales_created ON sales(created_at);`);
   const cols = db.prepare("SELECT name FROM pragma_table_info('sales')").all().map((c) => c.name);
@@ -189,39 +193,43 @@ function seedSample(db, fromYear) {
 
 /* ---------- report ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function range(q) {
-  const mode = String(q.mode || "daily"), today = ymd(new Date());
+// H = hour the business day starts (0 = midnight). With H = 4 a sale at 2 AM belongs to the day before.
+function range(q, H) {
+  H = Math.max(0, Math.min(10, Math.round(+H || 0)));
+  const sh = H ? `, '-${H} hours'` : "", mode = String(q.mode || "daily"), today = ymd(new Date(Date.now() - H * 36e5));
   let start, end, label, where, params;
   if (mode === "daily") {
     const d = q.date == null || q.date === "" ? today : String(q.date);
     if (!validDate(d)) throw new Error("Choose a valid date.");
-    start = end = d; where = "date(created_at) = :selected_date"; params = { selected_date: d };
+    start = end = d; where = `date(created_at${sh}) = :selected_date`; params = { selected_date: d };
     label = new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   } else if (mode === "monthly") {
     const ym = q.month == null || q.month === "" ? today.slice(0, 7) : String(q.month);
     if (!/^\d{4}-\d{2}$/.test(ym) || +ym.slice(5) < 1 || +ym.slice(5) > 12) throw new Error("Choose a valid month.");
     const y = +ym.slice(0, 4), m = +ym.slice(5);
-    start = `${ym}-01`; end = ymd(new Date(y, m, 0)); where = "strftime('%Y-%m', created_at) = :year_month"; params = { year_month: ym };
+    start = `${ym}-01`; end = ymd(new Date(y, m, 0)); where = `strftime('%Y-%m', created_at${sh}) = :year_month`; params = { year_month: ym };
     label = `${MONTHS[m - 1]} ${y}`;
   } else if (mode === "yearly") {
     const y = q.year == null || q.year === "" ? today.slice(0, 4) : String(q.year);
     if (!/^\d{4}$/.test(y) || +y < 2000 || +y > 2100) throw new Error("Choose a valid year.");
-    start = `${y}-01-01`; end = `${y}-12-31`; where = "strftime('%Y', created_at) = :year"; params = { year: y };
+    start = `${y}-01-01`; end = `${y}-12-31`; where = `strftime('%Y', created_at${sh}) = :year`; params = { year: y };
     label = `Year ${y}`;
   } else if (mode === "custom") {
     if (!validDate(q.start) || !validDate(q.end)) throw new Error("Choose a start date and an end date.");
     if (q.end < q.start) throw new Error("The end date is before the start date.");
-    start = q.start; end = q.end; where = "date(created_at) BETWEEN :start_date AND :end_date"; params = { start_date: start, end_date: end };
+    start = q.start; end = q.end; where = `date(created_at${sh}) BETWEEN :start_date AND :end_date`; params = { start_date: start, end_date: end };
     const f = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     label = start === end ? f(start) : `${f(start)} – ${f(end)}`;
   } else throw new Error("Unknown report type.");
   const days = Math.round((Date.parse(end + "T12:00:00") - Date.parse(start + "T12:00:00")) / 864e5) + 1;
   if (days > 3660) throw new Error("Choose a range of 10 years or less.");
-  return { mode, start, end, days, label, where, params };
+  if (H && mode === "daily") label += ` (${hourLabel(H)} to ${hourLabel(H)})`;
+  return { mode, start, end, days, label, where, params, H, sh };
 }
 
-function report(db, q, business) {
-  const R = range(q), W = R.where, P = R.params;
+const hourLabel = (h) => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
+function report(db, q, business, H) {
+  const R = range(q, H), W = R.where, P = R.params;
   const k = db.prepare(`SELECT
       COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
       COALESCE(SUM(CASE WHEN status='Completed' THEN subtotal END),0) gross,
@@ -239,12 +247,12 @@ function report(db, q, business) {
     breakdown = { kind: "invoices", rows: db.prepare(`SELECT invoice_number, created_at, items_summary, payment_method, status, subtotal, discount, tax, net_total, table_number, waiter_name FROM sales WHERE ${W} ORDER BY created_at, invoice_number`).all(P)
       .map((r) => ({ invoice: r.invoice_number, time: r.created_at.slice(11, 16), table: r.table_number || "", waiter: r.waiter_name || "", items: r.items_summary, method: r.payment_method, status: r.status, subtotal: Number(r.subtotal), discount: Number(r.discount), tax: Number(r.tax), net: Number(r.net_total) })) };
   } else if (R.days <= 31) {
-    const got = new Map(db.prepare(`SELECT date(created_at) day,
+    const got = new Map(db.prepare(`SELECT date(created_at${R.sh}) day,
         COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
         COALESCE(SUM(CASE WHEN status='Completed' THEN subtotal END),0) gross,
         COALESCE(SUM(CASE WHEN status='Refunded' THEN net_total END),0) refunds,
         COALESCE(SUM(CASE WHEN status='Completed' THEN net_total END),0) net
-      FROM sales WHERE ${W} GROUP BY date(created_at)`).all(P).map((r) => [r.day, r]));
+      FROM sales WHERE ${W} GROUP BY date(created_at${R.sh})`).all(P).map((r) => [r.day, r]));
     const rows = [];
     for (let d = new Date(R.start + "T12:00:00"); ymd(d) <= R.end; d.setDate(d.getDate() + 1)) {
       const r = got.get(ymd(d)) || {};
@@ -252,12 +260,12 @@ function report(db, q, business) {
     }
     breakdown = { kind: "days", rows };
   } else {
-    const got = new Map(db.prepare(`SELECT strftime('%Y-%m', created_at) month,
+    const got = new Map(db.prepare(`SELECT strftime('%Y-%m', created_at${R.sh}) month,
         COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
         COALESCE(SUM(CASE WHEN status='Completed' THEN tax END),0) tax,
         COALESCE(SUM(CASE WHEN status='Completed' THEN discount END),0) discount,
         COALESCE(SUM(CASE WHEN status='Completed' THEN net_total END),0) net
-      FROM sales WHERE ${W} GROUP BY strftime('%Y-%m', created_at)`).all(P).map((r) => [r.month, r]));
+      FROM sales WHERE ${W} GROUP BY strftime('%Y-%m', created_at${R.sh})`).all(P).map((r) => [r.month, r]));
     const rows = [];
     for (let d = new Date(R.start.slice(0, 7) + "-01T12:00:00"); ymd(d).slice(0, 7) <= R.end.slice(0, 7); d.setMonth(d.getMonth() + 1)) {
       const m = ymd(d).slice(0, 7), r = got.get(m) || {};
@@ -333,6 +341,10 @@ function columns(rep) {
       { h: "Date", w: 135, v: (r) => dayLabel(r.day) }, { h: "Orders", w: 70, a: "r", v: (r) => num(r.orders) }, { h: "Gross sales", w: 105, a: "r", v: (r) => num(r.gross) },
       { h: "Refunds", w: 95, a: "r", v: (r) => num(r.refunds) }, { h: "Net revenue", w: 110, a: "r", v: (r) => num(r.net) }],
     total: ["Total", num(sum("orders")), num(sum("gross")), num(sum("refunds")), num(sum("net"))] };
+  if (!sum("tax")) return { title: "Monthly breakdown", cols: [
+      { h: "Month", w: 150, v: (r) => monthLabel(r.month) }, { h: "Orders", w: 100, a: "r", v: (r) => num(r.orders) },
+      { h: "Discounts", w: 125, a: "r", v: (r) => num(r.discount) }, { h: "Net revenue", w: 140, a: "r", v: (r) => num(r.net) }],
+    total: ["Total", num(sum("orders")), num(sum("discount")), num(sum("net"))] };
   return { title: "Monthly breakdown", cols: [
       { h: "Month", w: 120, v: (r) => monthLabel(r.month) }, { h: "Orders", w: 80, a: "r", v: (r) => num(r.orders) }, { h: "Tax", w: 100, a: "r", v: (r) => num(r.tax) },
       { h: "Discounts", w: 100, a: "r", v: (r) => num(r.discount) }, { h: "Net revenue", w: 115, a: "r", v: (r) => num(r.net) }],
@@ -387,7 +399,7 @@ function pdf(rep) {
   d.text("Generated", d.W - M, d.y, 8.5, { align: "right", color: "#6a6555" }); d.text(rep.generated, d.W - M, d.y - 13, 9.5, { align: "right", bold: true });
   d.y -= 52;
   // KPI cards (kept on one row, never split)
-  const k = rep.kpi, cards = [["Gross sales", money(k.gross), "before discounts"], ["Discounts & tax", money(k.discount), "tax " + money(k.tax)], ["Net revenue", money(k.net), "completed orders"], ["Total orders", num(k.orders), k.refunds ? `${k.refunds} refunded · ${money(k.refunded)}` : "no refunds"]];
+  const k = rep.kpi, cards = [["Gross sales", money(k.gross), "before discounts"], k.tax ? ["Discounts & tax", money(k.discount), "tax " + money(k.tax)] : ["Discounts", money(k.discount), "given on bills"], ["Net revenue", money(k.net), "completed orders"], ["Total orders", num(k.orders), k.refunds ? `${k.refunds} refunded · ${money(k.refunded)}` : "no refunds"]];
   const gap = 10, cw = (IW - gap * 3) / 4, ch = 62;
   d.ensure(ch + 10);
   cards.forEach(([l, v, s], i) => {
@@ -406,6 +418,7 @@ function pdf(rep) {
     table(d, "Sales by waiter (Dine-In)", [{ h: "Waiter", w: 120, v: (r) => r.waiter }, { h: "Orders", w: 65, a: "r", v: (r) => num(r.orders) }, { h: "Total sales", w: 105, a: "r", v: (r) => num(r.sales) }, { h: "Tables served", w: 225, v: (r) => r.tables.join(", ") }],
       rep.waiters, ["Total", num(wo), num(ws), ""], rep.waiters.length <= 12);
   }
+  if (rep.extra) businessSections(d, rep.extra);
   if (rep.payments.length || rep.breakdown.kind === "invoices") {
     const tot = rep.payments.reduce((a, p) => a + p.amount, 0), cnt = rep.payments.reduce((a, p) => a + p.orders, 0);
     table(d, "Payment methods", [{ h: "Method", w: 200, v: (r) => r.method }, { h: "Orders", w: 100, a: "r", v: (r) => num(r.orders) }, { h: "Share", w: 90, a: "r", v: (r) => (tot ? Math.round((r.amount / tot) * 1000) / 10 : 0) + "%" }, { h: "Amount", w: 125, a: "r", v: (r) => num(r.amount) }],
@@ -417,12 +430,57 @@ function pdf(rep) {
     `BT /F1 7.5 Tf ${rgb("#6a6555")} rg ${(d.W - M - textWidth(`RestoPulse · Page ${p} of ${n}`, 7.5)).toFixed(2)} 18 Td (${esc(toWin(`RestoPulse · Page ${p} of ${n}`))}) Tj ET`]);
 }
 
+/* ---------- 1.7: business sections (order types, khata, suppliers, net summary) ---------- */
+function summaryBox(d, title, rows) {
+  const RH = 18, h = 30 + rows.length * RH + 8, x0 = d.M, IW = d.W - 2 * d.M;
+  if (!d.space(h + 10)) d.add();
+  d.text(title, x0, d.y - 14, 12, { bold: true }); d.y -= 24;
+  d.rect(x0, d.y - rows.length * RH - 12, IW, rows.length * RH + 12, "#faf8f2", "#17150f");
+  let y = d.y - 18;
+  rows.forEach(([l, v, color, bold]) => { d.text(l, x0 + 12, y, 10, { bold: !!bold }); d.text(v, x0 + IW - 12, y, 10, { bold: true, align: "right", color: color || "#17150f" }); y -= RH; });
+  d.y -= rows.length * RH + 12 + 18;
+}
+function businessSections(d, x) {
+  const t = x.byType.reduce((a, r) => a + r.amount, 0), o = x.byType.reduce((a, r) => a + r.orders, 0);
+  table(d, "Sales by order type", [{ h: "Order type", w: 220, v: (r) => r.type }, { h: "Orders", w: 120, a: "r", v: (r) => num(r.orders) }, { h: "Amount", w: 175, a: "r", v: (r) => num(r.amount) }],
+    x.byType, ["Total", num(o), num(t)], true);
+  table(d, "Cash and khata sales", [{ h: "Paid as", w: 340, v: (r) => r[0] }, { h: "Amount", w: 175, a: "r", v: (r) => num(r[1]) }],
+    [["Paid now (cash, card, wallet, bank)", x.cashSales], ["Added to customer khata (credit)", x.khataSales], ["Khata payments received in this period", x.recovered]], null, true);
+  table(d, "Supplier purchases", [{ h: "Date", w: 70, v: (r) => r.date }, { h: "Supplier", w: 130, v: (r) => r.supplier }, { h: "Items / notes", w: 225, v: (r) => [r.notes, r.invoice ? "bill " + r.invoice : ""].filter(Boolean).join(" · ") || "-" }, { h: "Amount", w: 90, a: "r", v: (r) => num(r.amount) }],
+    x.purchases, ["Total", "", "", num(x.purchased)], x.purchases.length <= 10);
+  table(d, "Payments to suppliers", [{ h: "Date", w: 70, v: (r) => r.date }, { h: "Supplier", w: 150, v: (r) => r.supplier }, { h: "Method", w: 120, v: (r) => r.method }, { h: "Notes", w: 85, v: (r) => r.notes || "-" }, { h: "Amount", w: 90, a: "r", v: (r) => num(r.amount) }],
+    x.payments, ["Total", "", "", "", num(x.supPaid)], x.payments.length <= 10);
+  summaryBox(d, "Net summary", [["Total revenue", money(x.sales)], ["Total purchases", money(x.purchased)], ["Paid to suppliers", money(x.supPaid)],
+    ["Still to pay suppliers (all time)", money(x.payable), "#b3261e"], ["Still to collect from khata customers (all time)", money(x.receivable)], ["Net balance (revenue - paid to suppliers)", money(x.net), x.net < 0 ? "#b3261e" : "#17150f", true]]);
+}
+// a one-person statement (customer khata or supplier) as an A4 PDF
+function statementPdf(st) {
+  const d = new Doc(), M = d.M, IW = d.W - 2 * M, b = st.business || {};
+  d.rect(0, d.H - 6, d.W, 6, "#ffc800");
+  d.text(fit(b.name || "Restaurant", IW - 160, 18, true), M, d.y - 16, 18, { bold: true });
+  const badge = st.badge || "STATEMENT", bw = textWidth(badge, 8.5, true) + 16;
+  d.rect(d.W - M - bw, d.y - 19, bw, 17, "#17150f"); d.text(badge, d.W - M - bw / 2, d.y - 13.5, 8.5, { bold: true, color: "#ffc800", align: "center" });
+  d.y -= 24;
+  if (b.address || b.phone) { d.text(fit([b.address, b.phone].filter(Boolean).join("  ·  "), IW, 9), M, d.y - 10, 9, { color: "#6a6555" }); d.y -= 14; }
+  d.y -= 6; d.line(M, d.y, d.W - M, d.y, "#e6e1d2", 0.8); d.y -= 20;
+  d.text(fit(st.title, IW - 150, 15, true), M, d.y, 15, { bold: true });
+  (st.lines || []).forEach((l, i) => d.text(fit(l, IW - 150, 9.5), M, d.y - 17 - i * 13, 9.5, { color: i ? "#6a6555" : "#17150f" }));
+  d.text("Generated", d.W - M, d.y, 8.5, { align: "right", color: "#6a6555" }); d.text(localStamp(Date.now()), d.W - M, d.y - 13, 9.5, { align: "right", bold: true });
+  d.y -= 30 + Math.max(1, (st.lines || []).length) * 13;
+  table(d, st.tableTitle || "Entries", st.cols, st.rows, st.total, false);
+  if (st.summary) summaryBox(d, "Summary", st.summary);
+  return d.build((p, n) => [
+    `${rgb("#e6e1d2")} RG 0.6 w ${M} 30 m ${(d.W - M).toFixed(2)} 30 l S`,
+    `BT /F1 7.5 Tf ${rgb("#6a6555")} rg ${M} 18 Td (${esc(toWin(fit(`${b.name || ""} · ${st.title}`, IW - 120, 7.5)))}) Tj ET`,
+    `BT /F1 7.5 Tf ${rgb("#6a6555")} rg ${(d.W - M - textWidth(`RestoPulse · Page ${p} of ${n}`, 7.5)).toFixed(2)} 18 Td (${esc(toWin(`RestoPulse · Page ${p} of ${n}`))}) Tj ET`]);
+}
 
 
-return { range: range, pdf: pdf, saleRow: saleRow, localStamp: localStamp, PAY: PAY };
+
+return { range: range, pdf: pdf, saleRow: saleRow, localStamp: localStamp, PAY: PAY, statementPdf: statementPdf };
 })();
 
-var DEFAULT_SETTINGS = { name: "My Restaurant", tagline: "", address: "", phone: "", ntn: "", cashTax: 16, cardTax: 5, taxOnTop: false, deliveryFee: 0,
+var DEFAULT_SETTINGS = { name: "My Restaurant", tagline: "", address: "", phone: "", ntn: "", taxOn: false, cashTax: 16, cardTax: 5, taxOnTop: false, deliveryFee: 0,
   offer: { on: false, amt: 0, cats: [] }, pizzaDrink: false, width: "w80", lowStock: 10, tables: 12, footer: "Thank you! Please visit again.",
   perms: { manager: { profit: false }, cashier: { profit: false } }, offers: [] };
 
@@ -444,8 +502,9 @@ function b64u(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s
 
 /* ---------- storage (IndexedDB on this device) ---------- */
 var IDB = null;
-var M = {}, USERS = [], ITEMS = [], WAITERS = [], SESS = {}, AUDIT = [], ORDERS = [], BYNO = new Map(), BYKEY = new Map(), SALES = new Map();
+var DOCS = {}, M = {}, USERS = [], ITEMS = [], WAITERS = [], SESS = {}, AUDIT = [], ORDERS = [], BYNO = new Map(), BYKEY = new Map(), SALES = new Map();
 var dirty = new Set(), dirtyOrders = new Map();
+var PHOTOS = new Map(), dirtyPhotos = new Map(); // menu photos: id -> { ver, d (data URL), url (object URL) }
 function idbOpen() {
   return new Promise(function (ok, no) {
     var r = indexedDB.open("restopulse-tablet", 1);
@@ -462,11 +521,11 @@ function idbAll(store) {
 }
 var save = function (k) { dirty.add(k); };
 var saveOrder = function (o) { dirtyOrders.set(o.id, o); };
-var KV = { meta: function () { return M; }, users: function () { return USERS; }, items: function () { return ITEMS; }, waiters: function () { return WAITERS; }, sessions: function () { return SESS; }, audit: function () { return AUDIT; } };
+var KV = { docs: function () { return DOCS; }, meta: function () { return M; }, users: function () { return USERS; }, items: function () { return ITEMS; }, waiters: function () { return WAITERS; }, sessions: function () { return SESS; }, audit: function () { return AUDIT; } };
 var flushing = Promise.resolve();
 function flush(clearOrders) {
-  if (!dirty.size && !dirtyOrders.size && !clearOrders) return flushing;
-  var keys = Array.from(dirty), ords = Array.from(dirtyOrders.values()); dirty.clear(); dirtyOrders.clear();
+  if (!dirty.size && !dirtyOrders.size && !dirtyPhotos.size && !clearOrders) return flushing;
+  var keys = Array.from(dirty), ords = Array.from(dirtyOrders.values()), phs = Array.from(dirtyPhotos.entries()); dirty.clear(); dirtyOrders.clear(); dirtyPhotos.clear();
   var snap = keys.map(function (k) { return [k, clone(KV[k]())]; });
   flushing = flushing.then(function () {
     return new Promise(function (ok, no) {
@@ -475,6 +534,7 @@ function flush(clearOrders) {
       if (clearOrders) os.clear();
       snap.forEach(function (p) { kv.put(p[1], p[0]); });
       ords.forEach(function (o) { os.put(o); });
+      phs.forEach(function (p) { if (p[1]) kv.put(p[1], "img:" + p[0]); else kv.delete("img:" + p[0]); });
       t.oncomplete = function () { ok(); };
       t.onerror = t.onabort = function () { no(new Error("Could not save on this device" + (t.error ? ": " + t.error.message : "") + ". The device storage may be full.")); };
     });
@@ -483,9 +543,9 @@ function flush(clearOrders) {
 }
 // all-or-nothing: if anything fails half way, put every in-memory table back as it was
 function tx(fn) {
-  var snap = clone({ M: M, USERS: USERS, ITEMS: ITEMS, WAITERS: WAITERS, SESS: SESS }), d0 = new Set(dirty), o0 = new Map(dirtyOrders), n0 = ORDERS.length;
+  var snap = clone({ DOCS: DOCS, M: M, USERS: USERS, ITEMS: ITEMS, WAITERS: WAITERS, SESS: SESS }), d0 = new Set(dirty), o0 = new Map(dirtyOrders), n0 = ORDERS.length;
   try { return fn(); } catch (e) {
-    M = snap.M; USERS = snap.USERS; ITEMS = snap.ITEMS; WAITERS = snap.WAITERS; SESS = snap.SESS; dirty = d0; dirtyOrders = o0;
+    DOCS = snap.DOCS; M = snap.M; USERS = snap.USERS; ITEMS = snap.ITEMS; WAITERS = snap.WAITERS; SESS = snap.SESS; dirty = d0; dirtyOrders = o0;
     while (ORDERS.length > n0) { var o = ORDERS.pop(); BYNO.delete(o.no); BYKEY.delete(o.ikey); SALES.delete(o.id); }
     throw e;
   }
@@ -493,6 +553,18 @@ function tx(fn) {
 var getMeta = function (k, d) { return M[k] === undefined ? d : clone(M[k]); };
 var setMeta = function (k, v) { M[k] = clone(v); save("meta"); };
 function audit(u, a, d) { AUDIT.push([now(), u || "", a, d || {}]); if (AUDIT.length > 3000) AUDIT.splice(0, AUDIT.length - 3000); save("audit"); }
+/* 1.7: khata, suppliers, held tables, KOTs — same rules as the PC version (rp-ext.js) */
+var EXT = RPEXT.create({
+  docs: {
+    all: function (c) { return Object.values(DOCS[c] || {}).map(clone); },
+    get: function (c, id) { var d = (DOCS[c] || {})[String(id)]; return d ? clone(d) : null; },
+    put: function (c, d) { (DOCS[c] = DOCS[c] || {})[String(d.id)] = clone(d); save("docs"); },
+    del: function (c, id) { if (DOCS[c]) { delete DOCS[c][String(id)]; save("docs"); } }
+  },
+  now: now, uuid: uuid, fail: fail, audit: audit,
+  ordersBetween: function (t0, t1) { return ORDERS.filter(function (r) { return r.ts >= t0 && r.ts <= t1; }).map(function (r) { return Object.assign(orderData(r), { status: r.status }); }); },
+  dayStart: function () { return settings().dayStart || 0; }
+});
 function addOrder(row) { ORDERS.push(row); BYNO.set(row.no, row); BYKEY.set(row.ikey, row); saveOrder(row); }
 var upsertSale = function (o) { try { SALES.set(o.id, REPJS.saleRow(o)); } catch (e) {} };
 
@@ -593,17 +665,13 @@ R.me = function (s) {
 R.get_state = function (s) {
   var u = ctx(s, "kitchen", true), prof = canProfit(u), since = now() - (u.role === "kitchen" ? 1 : 62) * 864e5;
   return { business: getMeta("business"), me: { id: u.id, name: u.name, role: u.role, profit: prof }, settings: settings(), seq: getMeta("seq", 0), sub: subJson(),
-    items: allItems().map(function (i) { return publicItem(i, prof); }), waiters: allWaiters(),
+    items: allItems().map(function (i) { return publicItem(i, prof); }), waiters: allWaiters(), tabs: EXT.tabs(), kots: EXT.kotsForState(u.role === "kitchen"),
     orders: ORDERS.filter(function (r) { return r.ts > since; }).sort(function (a, b) { return a.ts - b.ts; }).map(function (r) { var o = orderData(r); if (prof) o.cost = r.cost; return o; }) };
 };
-R.create_order = function (s, a) {
-  var u = ctx(s, "cashier", true), p = (a && a.p) || {};
-  var key = String(p.key || "").slice(0, 64); if (!key) fail("Order key missing.");
-  var dup = BYKEY.get(key); if (dup) return orderData(dup);
-  if (!Array.isArray(p.lines) || !p.lines.length || p.lines.length > 100) fail("The cart is empty.");
-  return tx(function () {
-    var items = allItems(), merged = new Map();
-    p.lines.forEach(function (l) {
+function priceLines(reqLines, items) {
+    if (!Array.isArray(reqLines) || !reqLines.length || reqLines.length > 100) fail("The cart is empty.");
+    var merged = new Map();
+    reqLines.forEach(function (l) {
       var it = items.find(function (i) { return i.id === l.id; }); if (!it) fail("Item not found in the menu. Please refresh the page.");
       var qty = parseInt(l.qty, 10); if (!(qty >= 1 && qty <= 999)) fail("Invalid quantity.");
       var price = it.price, nm = it.name, sz = null;
@@ -624,32 +692,98 @@ R.create_order = function (s, a) {
     });
     var lines = Array.from(merged.values());
     lines.forEach(function (l) { var it = items.find(function (i) { return i.id === l.id; }); if (it.components && it.components.length) l.parts = it.components.map(function (c) { var x = items.find(function (i) { return i.id === c.id; }); return { name: (x ? x.name : "?") + (c.size ? " (" + c.size + ")" : ""), qty: c.qty || 1 }; }); });
+    return lines;
+}
+function saveDirtyItems(items) { items.filter(function (i) { return i._dirty; }).forEach(function (i) { delete i._dirty; setItemData(i); }); }
+function makeOrder(u, p, opt) {
+    opt = opt || {};
+    var key = String(p.key || "").slice(0, 64); if (!key) fail("Order key missing.");
+    var dup = BYKEY.get(key); if (dup) return orderData(dup);
+    var items = allItems(), lines = priceLines(p.lines, items);
     var S = settings(), no = getMeta("seq", 0) + 1;
-    var type = ["Dine-in", "Takeaway", "Delivery"].indexOf(p.type) >= 0 ? p.type : "Takeaway", pay = ["card", "wallet", "bank"].indexOf(p.pay) >= 0 ? p.pay : "cash";
+    var type = ["Dine-in", "Takeaway", "Delivery"].indexOf(p.type) >= 0 ? p.type : "Takeaway", pay = ["card", "wallet", "bank", "khata"].indexOf(p.pay) >= 0 ? p.pay : "cash";
     var cust = (p.cust && (p.cust.phone || p.cust.name)) ? { name: String(p.cust.name || "").slice(0, 60), phone: String(p.cust.phone || "").slice(0, 20) } : null;
     var table = null, waiter = null;
     if (type === "Dine-in") {
       table = String(p.table || "").replace(/\s+/g, " ").trim().slice(0, 12);
       if (!table) fail("Choose a table number for this Dine-In order.");
-      waiter = WAITERS.find(function (w) { return w.id === String(p.waiterId || "") && w.active; });
+      waiter = opt.tab ? { id: opt.tab.waiterId, name: opt.tab.waiter } : WAITERS.find(function (w) { return w.id === String(p.waiterId || "") && w.active; });
       if (!waiter) fail("Choose the waiter for this Dine-In order.");
       cust = null;
     }
+    if (pay === "khata") { var kc = EXT.khataFind(p.khataId); cust = { name: kc.name, phone: kc.phone }; }
     var ord = calcOrder({ id: uuid(), no: no, ts: now(), type: type, lines: lines, disc: Number(p.disc) || 0, discType: p.discType === "pct" ? "pct" : "pkr", pay: pay, status: "paid", by: u.name, cust: cust }, S, { items: items, now: new Date() });
     if (waiter) { ord.table = table; ord.waiterId = waiter.id; ord.waiter = waiter.name; }
-    lines.forEach(function (l) { takeStock(items, l.id, l.qty); });
+    if (!opt.noStock) lines.forEach(function (l) { takeStock(items, l.id, l.qty); });
     (ord.freeItems || []).forEach(function (f) { takeStock(items, f.id, f.qty); });
+    if (opt.tab) { ord.kots = opt.tab.kots.slice(); ord.kdone = now(); ord.kby = "Sent with KOT"; ord.held = { opened: opt.tab.opened }; }
     var cost = lines.reduce(function (a, l) { return a + unitCost(l.id, l.size, items) * l.qty; }, 0) + (ord.freeItems || []).reduce(function (a, f) { return a + unitCost(f.id, f.size, items) * f.qty; }, 0);
     if (pay === "cash") { var cash = Math.round(p.cash != null && p.cash !== "" ? Number(p.cash) : ord.total); if (!(cash >= ord.total)) fail("Cash is less than the total."); ord.cash = cash; ord.change = cash - ord.total; }
+    else if (pay === "khata") ord.khata = EXT.khataSale(u, p.khataId, ord);
     else ord.ref = String(p.ref || "").slice(0, 30);
-    items.filter(function (i) { return i._dirty; }).forEach(function (i) { delete i._dirty; setItemData(i); });
+    saveDirtyItems(items);
     setMeta("seq", no);
     addOrder({ id: ord.id, no: no, ikey: key, ts: ord.ts, status: "paid", cost: Math.round(cost), data: clone(ord), table_number: table, waiter_id: waiter ? waiter.id : null });
     upsertSale(Object.assign({}, ord, { no: no, status: "paid" }));
     audit(u.name, "order.create", { no: no, total: ord.total });
     return canProfit(u) ? Object.assign({}, ord, { cost: Math.round(cost) }) : ord;
+}
+R.create_order = function (s, a) { var u = ctx(s, "cashier", true), p = (a && a.p) || {}; return tx(function () { return makeOrder(u, p, {}); }); };
+function dineInWaiter(p) {
+  var table = String(p.table || "").replace(/\s+/g, " ").trim().slice(0, 12);
+  if (!table) fail("Choose a table number for this Dine-In order.");
+  var waiter = WAITERS.find(function (w) { return w.id === String(p.waiterId || "") && w.active; });
+  if (!waiter) fail("Choose the waiter for this Dine-In order.");
+  return { table: table, waiter: waiter };
+}
+R.tab_send = function (s, a) {
+  var u = ctx(s, "cashier", true), p = (a && a.p) || {};
+  return tx(function () {
+    var tw = dineInWaiter(p), items = allItems(), lines = priceLines(p.lines, items);
+    lines.forEach(function (l) { takeStock(items, l.id, l.qty); });
+    saveDirtyItems(items);
+    var tab = EXT.tabOpen(u, tw.table, tw.waiter), kot = EXT.kotCreate(u, tab, lines);
+    EXT.tabAdd(tab, lines, p.lines.map(function (l) { return { id: l.id, size: l.size || null, addons: l.addons || [], mods: l.mods || [], note: String(l.note || "").replace(/\s+/g, " ").trim().slice(0, 120), qty: parseInt(l.qty, 10) }; }));
+    tab.kots.push(kot.no); (DOCS.tab = DOCS.tab || {})[tab.id] = clone(tab); save("docs");
+    audit(u.name, "table.kot", { table: tw.table, kot: kot.no, items: lines.length });
+    return { tab: tab, kot: kot };
   });
 };
+R.tab_checkout = function (s, a) {
+  var u = ctx(s, "cashier", true), p = (a && a.p) || {};
+  return tx(function () {
+    var tab = EXT.tabGet(p.table);
+    if (!tab) { var dup = BYKEY.get(String(p.key || "")); if (dup) return orderData(dup); fail("This table has no open bill."); }
+    var ord = makeOrder(u, Object.assign({}, p, { type: "Dine-in", table: tab.table, waiterId: tab.waiterId, lines: tab.raw }), { noStock: true, tab: tab });
+    delete DOCS.tab[tab.id]; save("docs");
+    return ord;
+  });
+};
+R.tab_cancel = function (s, a) {
+  var u = ctx(s, "manager", true);
+  if (!String(a.p_reason || "").trim()) fail("Please enter a reason.");
+  tx(function () {
+    var tab = EXT.tabGet(a.p_table); if (!tab) fail("This table has no open bill.");
+    var items = allItems(); tab.raw.forEach(function (l) { takeStock(items, l.id, -l.qty); }); saveDirtyItems(items);
+    delete DOCS.tab[tab.id]; save("docs");
+    audit(u.name, "table.cancel", { table: tab.table, total: tab.total, reason: String(a.p_reason).slice(0, 120) });
+  });
+  return null;
+};
+R.kot_done = function (s, a) { var u = ctx(s, "kitchen", true); return tx(function () { return EXT.kotDone(u, a.p_id, a.p_undo); }); };
+function X(role, fn, write) { return function (s, a) { var u = ctx(s, role, true); a = a || {}; return write ? tx(function () { return fn(u, a); }) : fn(u, a); }; }
+R.khata_list = X("cashier", function () { return EXT.khataList(); });
+R.khata_save = X("cashier", function (u, a) { return EXT.khataSave(u, a.p); }, true);
+R.khata_ledger = X("cashier", function (u, a) { return EXT.khataLedger(a.p_id); });
+R.khata_payment = X("cashier", function (u, a) { return EXT.khataPayment(u, a.p); }, true);
+R.khata_delete_entry = X("manager", function (u, a) { return EXT.khataDeleteEntry(u, a.p_id); }, true);
+R.sup_list = X("manager", function () { return { suppliers: EXT.supList(), categories: EXT.SUP_CATS, methods: EXT.SUP_METHODS }; });
+R.sup_save = X("manager", function (u, a) { return EXT.supSave(u, a.p); }, true);
+R.sup_ledger = X("manager", function (u, a) { return EXT.supLedger(a.p_id); });
+R.sup_purchase = X("manager", function (u, a) { return EXT.supPurchase(u, a.p); }, true);
+R.sup_payment = X("manager", function (u, a) { return EXT.supPayment(u, a.p); }, true);
+R.sup_delete_entry = X("manager", function (u, a) { return EXT.supDeleteEntry(u, a.p_id); }, true);
+R.finance = X("manager", function (u, a) { return Object.assign(EXT.finance(a.p_start, a.p_end), { recent: EXT.recentSupplier(8) }); });
 R.kitchen_done = function (s, a) {
   var u = ctx(s, "kitchen", true), r = BYNO.get(+a.p_no); if (!r) fail("Order not found.");
   var o = r.data; if (a.p_undo) { delete o.kdone; delete o.kby; } else { o.kdone = now(); o.kby = u.name; }
@@ -670,8 +804,10 @@ R.save_waiter = function (s, a) {
   save("waiters"); return allWaiters();
 };
 function report(q, business) {
-  var Rg = REPJS.range(q), rows = [];
-  SALES.forEach(function (r) { var d = r.at.slice(0, 10); if (d >= Rg.start && d <= Rg.end) rows.push(r); });
+  var H = settings().dayStart || 0, Rg = REPJS.range(q, H), rows = [];
+  // business day: with H = 4 a sale at 2 AM belongs to the day before
+  var bd = function (at) { if (!Rg.H) return at.slice(0, 10); var x = new Date(at.replace(" ", "T")); x.setHours(x.getHours() - Rg.H); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  SALES.forEach(function (r) { var d = bd(r.at); if (d >= Rg.start && d <= Rg.end) rows.push(r); });
   var C = rows.filter(function (r) { return r.st === "Completed"; }), F = rows.filter(function (r) { return r.st === "Refunded"; });
   var sum = function (a, f) { return a.reduce(function (t, r) { return t + (r[f] || 0); }, 0); };
   var kpi = { orders: C.length, gross: sum(C, "sub"), discount: sum(C, "disc"), tax: sum(C, "tax"), net: sum(C, "net"), refunds: F.length, refunded: sum(F, "net") };
@@ -682,11 +818,11 @@ function report(q, business) {
     breakdown = { kind: "invoices", rows: rows.slice().sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.inv.localeCompare(b.inv); }).map(function (r) {
       return { invoice: r.inv, time: r.at.slice(11, 16), table: r.table || "", waiter: r.waiter || "", items: r.items, method: r.pay, status: r.st, subtotal: r.sub, discount: r.disc, tax: r.tax, net: r.net }; }) };
   } else if (Rg.days <= 31) {
-    var g = new Map(); rows.forEach(function (r) { var k = r.at.slice(0, 10), x = g.get(k) || { orders: 0, gross: 0, refunds: 0, net: 0 }; if (r.st === "Completed") { x.orders++; x.gross += r.sub; x.net += r.net; } else x.refunds += r.net; g.set(k, x); });
+    var g = new Map(); rows.forEach(function (r) { var k = bd(r.at), x = g.get(k) || { orders: 0, gross: 0, refunds: 0, net: 0 }; if (r.st === "Completed") { x.orders++; x.gross += r.sub; x.net += r.net; } else x.refunds += r.net; g.set(k, x); });
     var out = []; for (d = new Date(Rg.start + "T12:00:00"); ymd(d) <= Rg.end; d.setDate(d.getDate() + 1)) { var x = g.get(ymd(d)) || {}; out.push({ day: ymd(d), orders: x.orders || 0, gross: x.gross || 0, refunds: x.refunds || 0, net: x.net || 0 }); }
     breakdown = { kind: "days", rows: out };
   } else {
-    var gm = new Map(); C.forEach(function (r) { var k = r.at.slice(0, 7), x = gm.get(k) || { orders: 0, tax: 0, discount: 0, net: 0 }; x.orders++; x.tax += r.tax; x.discount += r.disc; x.net += r.net; gm.set(k, x); });
+    var gm = new Map(); C.forEach(function (r) { var k = bd(r.at).slice(0, 7), x = gm.get(k) || { orders: 0, tax: 0, discount: 0, net: 0 }; x.orders++; x.tax += r.tax; x.discount += r.disc; x.net += r.net; gm.set(k, x); });
     var mo = []; for (d = new Date(Rg.start.slice(0, 7) + "-01T12:00:00"); ymd(d).slice(0, 7) <= Rg.end.slice(0, 7); d.setMonth(d.getMonth() + 1)) { var m = ymd(d).slice(0, 7), y = gm.get(m) || {}; mo.push({ month: m, orders: y.orders || 0, tax: y.tax || 0, discount: y.discount || 0, net: y.net || 0 }); }
     breakdown = { kind: "months", rows: mo };
   }
@@ -696,7 +832,7 @@ function report(q, business) {
   var file = "Sales_Report_" + (Rg.start === Rg.end ? Rg.start : Rg.start + "_to_" + Rg.end) + ".pdf";
   return { mode: Rg.mode, start: Rg.start, end: Rg.end, days: Rg.days, label: Rg.label, generated: REPJS.localStamp(now()), business: business, kpi: kpi, payments: payments, waiters: waiters, breakdown: breakdown, file: file };
 }
-R.sales_report = function (s, a) { ctx(s, "manager", true); try { return report((a && a.p) || {}, reportBiz()); } catch (e) { if (e.app) throw e; fail(e.message); } };
+R.sales_report = function (s, a) { ctx(s, "manager", true); try { var rep = report((a && a.p) || {}, reportBiz()); rep.extra = EXT.finance(rep.start, rep.end); return rep; } catch (e) { if (e.app) throw e; fail(e.message); } };
 R.void_order = function (s, a) {
   var u = ctx(s, "manager", true);
   if (!String(a.p_reason || "").trim()) fail("Please enter a reason.");
@@ -707,11 +843,23 @@ R.void_order = function (s, a) {
     items.filter(function (i) { return i._dirty; }).forEach(function (i) { delete i._dirty; setItemData(i); });
     Object.assign(o, { status: "void", voidReason: String(a.p_reason).slice(0, 120), voidBy: u.name, voidTs: now() });
     r.status = "void"; r.data = o; saveOrder(r);
+    if (o.pay === "khata") EXT.khataVoid(u, Object.assign({}, o, { id: r.id, no: r.no }));
     upsertSale(Object.assign({}, o, { id: r.id, no: r.no, status: "void" }));
     audit(u.name, "order.void", { no: a.p_no, reason: a.p_reason });
   });
   return null;
 };
+/* ---------- menu photos ---------- */
+function dataUrlBlob(d) { var m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(d || "")); if (!m) return null; var b = atob(m[2]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u], { type: m[1] }); }
+function photoPut(id, d, ver) { var old = PHOTOS.get(id); if (old && old.url) URL.revokeObjectURL(old.url); var bl = dataUrlBlob(d); if (!bl) return false; PHOTOS.set(id, { ver: ver, d: d, url: URL.createObjectURL(bl) }); return true; }
+function setPhoto(id, d) {
+  var bl = dataUrlBlob(d); if (!bl) fail("The photo must be a JPG, PNG or WEBP image.");
+  if (bl.size > 600e3) fail("The photo is too large. Choose a smaller photo.");
+  var ver = randHex(5); photoPut(id, d, ver); dirtyPhotos.set(id, { ver: ver, d: d }); return ver;
+}
+function dropPhoto(id) { var o = PHOTOS.get(id); if (o) { if (o.url) URL.revokeObjectURL(o.url); PHOTOS.delete(id); } dirtyPhotos.set(id, null); }
+window.RPT_PHOTO = function (id) { var o = PHOTOS.get(id); return o ? o.url : ""; };
+
 function cleanItem(p) {
   var sizes = [], addons = [];
   if (Array.isArray(p.sizes)) p.sizes.forEach(function (z) { if (String(z.l || "").trim() && Number(z.p) > 0 && sizes.length < 6) sizes.push({ l: String(z.l).trim().slice(0, 20), p: Math.round(Number(z.p)) }); });
@@ -724,7 +872,7 @@ function cleanItem(p) {
   if (Array.isArray(p.ingr)) p.ingr.forEach(function (g) { var n = String((g && g.n) || "").trim().slice(0, 30); if (n && ingr.length < 15 && !ingr.some(function (x) { return x.n.toLowerCase() === n.toLowerCase(); })) ingr.push({ n: n, x: Math.max(0, Math.round(Number(g.x) || 0)) }); });
   return { ingr: ingr.length ? ingr : null, code: String(p.code).trim().slice(0, 20), name: String(p.name).trim().slice(0, 120), cat: String(p.cat).trim().slice(0, 40), price: price,
     sizes: sizes.length ? sizes : null, addons: addons.length ? addons : null, barcode: String(p.barcode || "").trim().slice(0, 40),
-    track: !sizes.length && !!p.track, stock: parseInt(p.stock, 10) || 0 };
+    track: !sizes.length && !!p.track, stock: parseInt(p.stock, 10) || 0, tag: ["Spicy", "Chef Special", "New", "Popular"].indexOf(p.tag) >= 0 ? p.tag : "" };
 }
 R.save_item = function (s, a) {
   var u = ctx(s, "manager", true), p = (a && a.p) || {};
@@ -736,7 +884,9 @@ R.save_item = function (s, a) {
     if (!old) id = uuid();
     var it = Object.assign({ id: id }, c, { components: comps.length ? comps : null });
     if (comps.length) it.track = false;
-    if (old) { it.stock = old.track && it.track ? old.stock : it.stock; if (old.cost != null) it.cost = old.cost; if (old.sizeCosts) it.sizeCosts = old.sizeCosts; }
+    if (old) { it.stock = old.track && it.track ? old.stock : it.stock; if (old.cost != null) it.cost = old.cost; if (old.sizeCosts) it.sizeCosts = old.sizeCosts; if (old.photo) it.photo = old.photo; }
+    if (typeof p.photo === "string" && p.photo.indexOf("data:") === 0) it.photo = setPhoto(id, p.photo);
+    else if (p.photo === "" || p.photo === null) { dropPhoto(id); delete it.photo; }
     if (canProfit(u) && ("cost" in p || "sizeCosts" in p)) {
       it.cost = p.cost === "" || p.cost == null ? null : Math.max(0, Math.round(Number(p.cost)));
       var sc = {}; if (p.sizeCosts && typeof p.sizeCosts === "object") (it.sizes || []).forEach(function (z) { if (p.sizeCosts[z.l] != null && p.sizeCosts[z.l] !== "") sc[z.l] = Math.max(0, Math.round(Number(p.sizeCosts[z.l]))); });
@@ -747,7 +897,7 @@ R.save_item = function (s, a) {
     return publicItem(it, canProfit(u));
   });
 };
-R.delete_item = function (s, a) { var u = ctx(s, "manager", true), i = ITEMS.findIndex(function (r) { return r.id === String(a.p_id); }); if (i < 0) fail("Item not found."); ITEMS.splice(i, 1); save("items"); audit(u.name, "item.delete", { id: a.p_id }); return null; };
+R.delete_item = function (s, a) { var u = ctx(s, "manager", true), i = ITEMS.findIndex(function (r) { return r.id === String(a.p_id); }); if (i < 0) fail("Item not found."); ITEMS.splice(i, 1); save("items"); dropPhoto(String(a.p_id)); audit(u.name, "item.delete", { id: a.p_id }); return null; };
 R.restock = function (s, a) {
   var u = ctx(s, "manager", true), q = parseInt(a.p_qty, 10); if (!(q > 0 && q < 100000)) fail("Invalid quantity.");
   var it = getItem(a.p_id); if (!it || !it.track) fail("Item not found, or stock tracking is off for it.");
@@ -761,13 +911,14 @@ R.save_settings = function (s, a) {
   ["name", "tagline", "address", "phone", "ntn", "footer"].forEach(function (k) { if (k in p) st[k] = String(p[k] || "").slice(0, 200); });
   ["cashTax", "cardTax", "deliveryFee", "lowStock"].forEach(function (k) { if (k in p) st[k] = Math.max(0, Number(p[k]) || 0); });
   if ("tables" in p) st.tables = Math.max(1, Math.min(200, Math.round(Number(p.tables) || 12)));
-  ["taxOnTop", "pizzaDrink"].forEach(function (k) { if (k in p) st[k] = !!p[k]; });
+  ["taxOnTop", "pizzaDrink", "taxOn"].forEach(function (k) { if (k in p) st[k] = !!p[k]; });
+  if ("dayStart" in p) st.dayStart = Math.max(0, Math.min(10, Math.round(Number(p.dayStart) || 0)));
   if ("width" in p) st.width = p.width === "w58" ? "w58" : "w80";
   if (p.offer && typeof p.offer === "object") st.offer = { on: !!p.offer.on, amt: Math.max(0, Number(p.offer.amt) || 0), cats: Array.isArray(p.offer.cats) ? p.offer.cats : [] };
   if ("logo" in p) { if (!p.logo) delete st.logo; else if (String(p.logo).indexOf("data:image/") === 0 && p.logo.length <= 400000) st.logo = p.logo; else fail("The logo file is too large or not a valid image."); }
   if (p.theme && typeof p.theme === "object") { var t = p.theme; st.theme = { mode: t.mode === "light" ? "light" : "dark", style: ["solid", "glass", "neu", "flat"].indexOf(t.style) >= 0 ? t.style : "solid", accent: hex(t.accent) || "#ffc800", bg: hex(t.bg), text: hex(t.text), card: hex(t.card), preset: String(t.preset || "").slice(0, 20) }; }
   if (p.receipt && typeof p.receipt === "object") { var r = p.receipt, sz = function (x) { return ["s", "m", "l"].indexOf(x) >= 0 ? x : "m"; }, b = function (x, d) { return x == null ? d : !!x; };
-    st.receipt = { logo: b(r.logo, true), logoSize: sz(r.logoSize), font: sz(r.font), header: String(r.header || "").slice(0, 200), showAddress: b(r.showAddress, true), showPhone: b(r.showPhone, true), showCashier: b(r.showCashier, true), showCustomer: b(r.showCustomer, true), showTaxLine: b(r.showTaxLine, true), boldTotal: b(r.boldTotal, true), kot: b(r.kot, false) }; }
+    st.receipt = { logo: b(r.logo, true), logoSize: sz(r.logoSize), font: sz(r.font), header: String(r.header || "").slice(0, 200), showAddress: b(r.showAddress, true), showPhone: b(r.showPhone, true), showCashier: b(r.showCashier, true), showCustomer: b(r.showCustomer, true), showTaxLine: b(r.showTaxLine, true), boldTotal: b(r.boldTotal, true), kot: b(r.kot, false), kot2: b(r.kot2, false) }; }
   if (p.perms && typeof p.perms === "object") st.perms = { manager: { profit: !!(p.perms.manager || {}).profit }, cashier: { profit: !!(p.perms.cashier || {}).profit } };
   if (Array.isArray(p.offers)) {
     st.offers = p.offers.filter(function (o) { return o && ["pct", "flat", "free"].indexOf(o.type) >= 0 && ["bill", "cats", "items", undefined].indexOf(o.scope) >= 0 && String(o.name || "").trim(); }).slice(0, 30).map(function (o) { return {
@@ -831,11 +982,23 @@ R.offline_remove_device = function () { return null; };
 R.offline_backup_now = function (s) { ctx(s, "owner", false); return { file: "Use “Download backup file”." }; };
 R.offline_move_to_cloud = function () { fail("Contact the RestoPulse team to move to the cloud version."); };
 
+// owner removes test bills before the restaurant starts for real: menu, photos, staff, waiters, settings and license stay
+R.start_fresh = function (s, a) {
+  var u = ctx(s, "owner", false), p = (a && a.p) || {};
+  if (String(p.confirm || "").trim().toUpperCase() !== "DELETE") fail("Type DELETE to confirm.");
+  var n = ORDERS.length;
+  ORDERS = []; BYNO.clear(); BYKEY.clear(); SALES.clear(); dirtyOrders.clear();
+  DOCS = {}; save("docs"); setMeta("seq", 0);
+  audit(u.name, "data.start_fresh", { orders: n });
+  return flush(true).then(function () { return { orders: n }; });
+};
 function exportJson() {
   return { app: "RestoPulse", tablet: true, version: VERSION, exported: now(), business: getMeta("business"), settings: settings(), seq: getMeta("seq", 0), items: allItems(),
     orders: ORDERS.slice().sort(function (a, b) { return a.ts - b.ts; }).map(function (r) { return Object.assign(orderData(r), { cost: r.cost }); }),
     users: USERS.map(function (u) { return { id: u.id, login: u.login, name: u.name, role: u.role, active: u.active, salt: u.salt, hash: u.hash, algo: u.algo, must_change: u.must_change, created: u.created }; }),
-    waiters: WAITERS.map(function (w) { return { id: w.id, name: w.name, active: w.active, sort: w.sort, created: w.created }; }) };
+    waiters: WAITERS.map(function (w) { return { id: w.id, name: w.name, active: w.active, sort: w.sort, created: w.created }; }),
+    photos: Array.from(PHOTOS.entries()).map(function (e) { return { id: e[0], d: e[1].d }; }),
+    docs: [].concat.apply([], Object.keys(DOCS).map(function (c) { return Object.values(DOCS[c]).map(function (d) { return { c: c, d: d }; }); })) };
 }
 function importJson(d, sess) {
   if (!d || d.app !== "RestoPulse" || !Array.isArray(d.items) || !Array.isArray(d.orders) || !Array.isArray(d.users)) fail("This is not a RestoPulse backup file.");
@@ -852,8 +1015,12 @@ function importJson(d, sess) {
     ORDERS = []; BYNO.clear(); BYKEY.clear(); SALES.clear();
     d.orders.forEach(function (o) { o = clone(o); var cost = o.cost || 0; delete o.cost; addOrder({ id: o.id, no: o.no, ikey: "r-" + o.id, ts: o.ts, status: o.status, cost: cost, data: o, table_number: o.table || null, waiter_id: o.waiterId || null }); upsertSale(o); });
     dirtyOrders.clear(); ORDERS.forEach(function (r) { dirtyOrders.set(r.id, r); });
-    ITEMS = d.items.map(function (it, k) { return { id: it.id, sort: k, data: clone(it) }; });
+    Array.from(PHOTOS.keys()).forEach(dropPhoto);
+    var ids = new Set(d.items.map(function (it) { return it.id; })), got = new Set();
+    (Array.isArray(d.photos) ? d.photos : []).forEach(function (ph) { if (!ids.has(ph.id)) return; try { var v = setPhoto(ph.id, ph.d); got.add(ph.id); d.items.forEach(function (it) { if (it.id === ph.id) it.photo = v; }); } catch (e) {} });
+    ITEMS = d.items.map(function (it, k) { var x = clone(it); if (x.photo && !got.has(x.id)) delete x.photo; return { id: x.id, sort: k, data: x }; });
     USERS = users; WAITERS = wl; SESS = {};
+    DOCS = {}; (Array.isArray(d.docs) ? d.docs : []).forEach(function (x) { if (x && x.c && x.d && x.d.id != null) (DOCS[x.c] = DOCS[x.c] || {})[String(x.d.id)] = x.d; }); save("docs");
     M.settings = clone(d.settings || DEFAULT_SETTINGS); M.seq = d.seq || d.orders.reduce(function (a, o) { return Math.max(a, o.no || 0); }, 0); if (d.business) M.business = clone(d.business);
     M.safetyBackup = { at: now(), size: JSON.stringify(safety).length };
     ["meta", "users", "items", "waiters", "sessions"].forEach(save);
@@ -923,8 +1090,13 @@ var API = {
   rpc: wrap(function (fn, args, token) { var f = R[fn]; if (!f) fail("Unknown function " + fn, 404); return f(session(token), args || {}); }),
   reportPdf: wrap(function (token, q) {
     ctx(session(token), "manager", true);
-    var rep; try { rep = report(q || {}, reportBiz()); } catch (e) { fail(e.message); }
+    var rep; try { rep = report(q || {}, reportBiz()); rep.extra = EXT.finance(rep.start, rep.end); } catch (e) { fail(e.message); }
     return { bytes: REPJS.pdf(rep), file: rep.file };
+  }),
+  statementPdf: wrap(function (token, kind, id) {
+    ctx(session(token), kind === "supplier" ? "manager" : "cashier", true);
+    var spec = EXT.statementSpec(kind === "supplier" ? "supplier" : "khata", id, reportBiz());
+    return { bytes: REPJS.statementPdf(spec), file: spec.file };
   }),
   exportJson: wrap(function (token) { var u = ctx(session(token), "owner", false); setMeta("lastDownload", now()); audit(u.name, "backup.download", {}); return exportJson(); }),
   importJson: wrap(function (token, text) {
@@ -938,7 +1110,8 @@ var API = {
 /* ---------- start ---------- */
 var READY = idbOpen().then(function (d) { IDB = d; return Promise.all([idbAll("kv"), idbAll("orders")]); }).then(function (r) {
   var kv = r[0];
-  M = kv.meta || {}; USERS = kv.users || []; ITEMS = kv.items || []; WAITERS = kv.waiters || []; SESS = kv.sessions || {}; AUDIT = kv.audit || [];
+  DOCS = kv.docs || {}; M = kv.meta || {}; USERS = kv.users || []; ITEMS = kv.items || []; WAITERS = kv.waiters || []; SESS = kv.sessions || {}; AUDIT = kv.audit || [];
+  Object.keys(kv).forEach(function (k) { if (k.indexOf("img:") === 0 && kv[k] && kv[k].d) photoPut(k.slice(4), kv[k].d, kv[k].ver); });
   ORDERS = r[1] || []; ORDERS.forEach(function (o) { BYNO.set(o.no, o); BYKEY.set(o.ikey, o); upsertSale(Object.assign({}, o.data, { id: o.id, no: o.no, status: o.status })); });
   if (!M.install) {
     setMeta("install", { id: uuid(), at: now() }); setMeta("business", { id: uuid(), name: "My Restaurant" }); setMeta("settings", DEFAULT_SETTINGS); setMeta("seq", 0);

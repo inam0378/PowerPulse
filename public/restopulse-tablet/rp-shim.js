@@ -45,11 +45,13 @@
   function json(code, obj, extra) { return new Response(JSON.stringify(obj), { status: code, headers: Object.assign({ "Content-Type": "application/json" }, extra || {}) }); }
   window.fetch = function (input, init) {
     var u; try { u = new URL(typeof input === "string" ? input : input.url, location.href); } catch (e) { return realFetch(input, init); }
-    var m = u.origin === location.origin && u.pathname.match(/\/api\/(report\.pdf|export|import|ocr)$/);
+    var m = u.origin === location.origin && u.pathname.match(/\/api\/(report\.pdf|statement\.pdf|export|import|ocr)$/);
     if (!m) return realFetch(input, init);
     var t = bearer(init), err = function (e) { return json(e.code && e.code < 500 ? e.code : 400, { error: e.message }); };
     if (m[1] === "ocr") return Promise.resolve(json(200, { ok: false }));
     if (m[1] === "report.pdf") return RPT.reportPdf(t, Object.fromEntries(u.searchParams)).then(function (r) {
+      return new Response(new Blob([r.bytes], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf", "X-Filename": r.file } }); }, err);
+    if (m[1] === "statement.pdf") return RPT.statementPdf(t, u.searchParams.get("kind"), u.searchParams.get("id")).then(function (r) {
       return new Response(new Blob([r.bytes], { type: "application/pdf" }), { status: 200, headers: { "Content-Type": "application/pdf", "X-Filename": r.file } }); }, err);
     if (m[1] === "export") return RPT.exportJson(t).then(function (d) { return new Response(new Blob([JSON.stringify(d)], { type: "application/json" }), { status: 200 }); }, err);
     if (m[1] === "import") return RPT.importJson(t, init && init.body).then(function (r) { window.__rpRestore = r; return json(200, { ok: true }); }, err);
