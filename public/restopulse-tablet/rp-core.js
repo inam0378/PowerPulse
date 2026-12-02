@@ -193,39 +193,43 @@ function seedSample(db, fromYear) {
 
 /* ---------- report ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function range(q) {
-  const mode = String(q.mode || "daily"), today = ymd(new Date());
+// H = hour the business day starts (0 = midnight). With H = 4 a sale at 2 AM belongs to the day before.
+function range(q, H) {
+  H = Math.max(0, Math.min(10, Math.round(+H || 0)));
+  const sh = H ? `, '-${H} hours'` : "", mode = String(q.mode || "daily"), today = ymd(new Date(Date.now() - H * 36e5));
   let start, end, label, where, params;
   if (mode === "daily") {
     const d = q.date == null || q.date === "" ? today : String(q.date);
     if (!validDate(d)) throw new Error("Choose a valid date.");
-    start = end = d; where = "date(created_at) = :selected_date"; params = { selected_date: d };
+    start = end = d; where = `date(created_at${sh}) = :selected_date`; params = { selected_date: d };
     label = new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   } else if (mode === "monthly") {
     const ym = q.month == null || q.month === "" ? today.slice(0, 7) : String(q.month);
     if (!/^\d{4}-\d{2}$/.test(ym) || +ym.slice(5) < 1 || +ym.slice(5) > 12) throw new Error("Choose a valid month.");
     const y = +ym.slice(0, 4), m = +ym.slice(5);
-    start = `${ym}-01`; end = ymd(new Date(y, m, 0)); where = "strftime('%Y-%m', created_at) = :year_month"; params = { year_month: ym };
+    start = `${ym}-01`; end = ymd(new Date(y, m, 0)); where = `strftime('%Y-%m', created_at${sh}) = :year_month`; params = { year_month: ym };
     label = `${MONTHS[m - 1]} ${y}`;
   } else if (mode === "yearly") {
     const y = q.year == null || q.year === "" ? today.slice(0, 4) : String(q.year);
     if (!/^\d{4}$/.test(y) || +y < 2000 || +y > 2100) throw new Error("Choose a valid year.");
-    start = `${y}-01-01`; end = `${y}-12-31`; where = "strftime('%Y', created_at) = :year"; params = { year: y };
+    start = `${y}-01-01`; end = `${y}-12-31`; where = `strftime('%Y', created_at${sh}) = :year`; params = { year: y };
     label = `Year ${y}`;
   } else if (mode === "custom") {
     if (!validDate(q.start) || !validDate(q.end)) throw new Error("Choose a start date and an end date.");
     if (q.end < q.start) throw new Error("The end date is before the start date.");
-    start = q.start; end = q.end; where = "date(created_at) BETWEEN :start_date AND :end_date"; params = { start_date: start, end_date: end };
+    start = q.start; end = q.end; where = `date(created_at${sh}) BETWEEN :start_date AND :end_date`; params = { start_date: start, end_date: end };
     const f = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     label = start === end ? f(start) : `${f(start)} – ${f(end)}`;
   } else throw new Error("Unknown report type.");
   const days = Math.round((Date.parse(end + "T12:00:00") - Date.parse(start + "T12:00:00")) / 864e5) + 1;
   if (days > 3660) throw new Error("Choose a range of 10 years or less.");
-  return { mode, start, end, days, label, where, params };
+  if (H && mode === "daily") label += ` (${hourLabel(H)} to ${hourLabel(H)})`;
+  return { mode, start, end, days, label, where, params, H, sh };
 }
 
-function report(db, q, business) {
-  const R = range(q), W = R.where, P = R.params;
+const hourLabel = (h) => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
+function report(db, q, business, H) {
+  const R = range(q, H), W = R.where, P = R.params;
   const k = db.prepare(`SELECT
       COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
       COALESCE(SUM(CASE WHEN status='Completed' THEN subtotal END),0) gross,
@@ -243,12 +247,12 @@ function report(db, q, business) {
     breakdown = { kind: "invoices", rows: db.prepare(`SELECT invoice_number, created_at, items_summary, payment_method, status, subtotal, discount, tax, net_total, table_number, waiter_name FROM sales WHERE ${W} ORDER BY created_at, invoice_number`).all(P)
       .map((r) => ({ invoice: r.invoice_number, time: r.created_at.slice(11, 16), table: r.table_number || "", waiter: r.waiter_name || "", items: r.items_summary, method: r.payment_method, status: r.status, subtotal: Number(r.subtotal), discount: Number(r.discount), tax: Number(r.tax), net: Number(r.net_total) })) };
   } else if (R.days <= 31) {
-    const got = new Map(db.prepare(`SELECT date(created_at) day,
+    const got = new Map(db.prepare(`SELECT date(created_at${R.sh}) day,
         COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
         COALESCE(SUM(CASE WHEN status='Completed' THEN subtotal END),0) gross,
         COALESCE(SUM(CASE WHEN status='Refunded' THEN net_total END),0) refunds,
         COALESCE(SUM(CASE WHEN status='Completed' THEN net_total END),0) net
-      FROM sales WHERE ${W} GROUP BY date(created_at)`).all(P).map((r) => [r.day, r]));
+      FROM sales WHERE ${W} GROUP BY date(created_at${R.sh})`).all(P).map((r) => [r.day, r]));
     const rows = [];
     for (let d = new Date(R.start + "T12:00:00"); ymd(d) <= R.end; d.setDate(d.getDate() + 1)) {
       const r = got.get(ymd(d)) || {};
@@ -256,12 +260,12 @@ function report(db, q, business) {
     }
     breakdown = { kind: "days", rows };
   } else {
-    const got = new Map(db.prepare(`SELECT strftime('%Y-%m', created_at) month,
+    const got = new Map(db.prepare(`SELECT strftime('%Y-%m', created_at${R.sh}) month,
         COALESCE(SUM(CASE WHEN status='Completed' THEN 1 END),0) orders,
         COALESCE(SUM(CASE WHEN status='Completed' THEN tax END),0) tax,
         COALESCE(SUM(CASE WHEN status='Completed' THEN discount END),0) discount,
         COALESCE(SUM(CASE WHEN status='Completed' THEN net_total END),0) net
-      FROM sales WHERE ${W} GROUP BY strftime('%Y-%m', created_at)`).all(P).map((r) => [r.month, r]));
+      FROM sales WHERE ${W} GROUP BY strftime('%Y-%m', created_at${R.sh})`).all(P).map((r) => [r.month, r]));
     const rows = [];
     for (let d = new Date(R.start.slice(0, 7) + "-01T12:00:00"); ymd(d).slice(0, 7) <= R.end.slice(0, 7); d.setMonth(d.getMonth() + 1)) {
       const m = ymd(d).slice(0, 7), r = got.get(m) || {};
@@ -558,7 +562,8 @@ var EXT = RPEXT.create({
     del: function (c, id) { if (DOCS[c]) { delete DOCS[c][String(id)]; save("docs"); } }
   },
   now: now, uuid: uuid, fail: fail, audit: audit,
-  ordersBetween: function (t0, t1) { return ORDERS.filter(function (r) { return r.ts >= t0 && r.ts <= t1; }).map(function (r) { return Object.assign(orderData(r), { status: r.status }); }); }
+  ordersBetween: function (t0, t1) { return ORDERS.filter(function (r) { return r.ts >= t0 && r.ts <= t1; }).map(function (r) { return Object.assign(orderData(r), { status: r.status }); }); },
+  dayStart: function () { return settings().dayStart || 0; }
 });
 function addOrder(row) { ORDERS.push(row); BYNO.set(row.no, row); BYKEY.set(row.ikey, row); saveOrder(row); }
 var upsertSale = function (o) { try { SALES.set(o.id, REPJS.saleRow(o)); } catch (e) {} };
@@ -799,8 +804,10 @@ R.save_waiter = function (s, a) {
   save("waiters"); return allWaiters();
 };
 function report(q, business) {
-  var Rg = REPJS.range(q), rows = [];
-  SALES.forEach(function (r) { var d = r.at.slice(0, 10); if (d >= Rg.start && d <= Rg.end) rows.push(r); });
+  var H = settings().dayStart || 0, Rg = REPJS.range(q, H), rows = [];
+  // business day: with H = 4 a sale at 2 AM belongs to the day before
+  var bd = function (at) { if (!Rg.H) return at.slice(0, 10); var x = new Date(at.replace(" ", "T")); x.setHours(x.getHours() - Rg.H); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  SALES.forEach(function (r) { var d = bd(r.at); if (d >= Rg.start && d <= Rg.end) rows.push(r); });
   var C = rows.filter(function (r) { return r.st === "Completed"; }), F = rows.filter(function (r) { return r.st === "Refunded"; });
   var sum = function (a, f) { return a.reduce(function (t, r) { return t + (r[f] || 0); }, 0); };
   var kpi = { orders: C.length, gross: sum(C, "sub"), discount: sum(C, "disc"), tax: sum(C, "tax"), net: sum(C, "net"), refunds: F.length, refunded: sum(F, "net") };
@@ -811,11 +818,11 @@ function report(q, business) {
     breakdown = { kind: "invoices", rows: rows.slice().sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.inv.localeCompare(b.inv); }).map(function (r) {
       return { invoice: r.inv, time: r.at.slice(11, 16), table: r.table || "", waiter: r.waiter || "", items: r.items, method: r.pay, status: r.st, subtotal: r.sub, discount: r.disc, tax: r.tax, net: r.net }; }) };
   } else if (Rg.days <= 31) {
-    var g = new Map(); rows.forEach(function (r) { var k = r.at.slice(0, 10), x = g.get(k) || { orders: 0, gross: 0, refunds: 0, net: 0 }; if (r.st === "Completed") { x.orders++; x.gross += r.sub; x.net += r.net; } else x.refunds += r.net; g.set(k, x); });
+    var g = new Map(); rows.forEach(function (r) { var k = bd(r.at), x = g.get(k) || { orders: 0, gross: 0, refunds: 0, net: 0 }; if (r.st === "Completed") { x.orders++; x.gross += r.sub; x.net += r.net; } else x.refunds += r.net; g.set(k, x); });
     var out = []; for (d = new Date(Rg.start + "T12:00:00"); ymd(d) <= Rg.end; d.setDate(d.getDate() + 1)) { var x = g.get(ymd(d)) || {}; out.push({ day: ymd(d), orders: x.orders || 0, gross: x.gross || 0, refunds: x.refunds || 0, net: x.net || 0 }); }
     breakdown = { kind: "days", rows: out };
   } else {
-    var gm = new Map(); C.forEach(function (r) { var k = r.at.slice(0, 7), x = gm.get(k) || { orders: 0, tax: 0, discount: 0, net: 0 }; x.orders++; x.tax += r.tax; x.discount += r.disc; x.net += r.net; gm.set(k, x); });
+    var gm = new Map(); C.forEach(function (r) { var k = bd(r.at).slice(0, 7), x = gm.get(k) || { orders: 0, tax: 0, discount: 0, net: 0 }; x.orders++; x.tax += r.tax; x.discount += r.disc; x.net += r.net; gm.set(k, x); });
     var mo = []; for (d = new Date(Rg.start.slice(0, 7) + "-01T12:00:00"); ymd(d).slice(0, 7) <= Rg.end.slice(0, 7); d.setMonth(d.getMonth() + 1)) { var m = ymd(d).slice(0, 7), y = gm.get(m) || {}; mo.push({ month: m, orders: y.orders || 0, tax: y.tax || 0, discount: y.discount || 0, net: y.net || 0 }); }
     breakdown = { kind: "months", rows: mo };
   }
@@ -905,12 +912,13 @@ R.save_settings = function (s, a) {
   ["cashTax", "cardTax", "deliveryFee", "lowStock"].forEach(function (k) { if (k in p) st[k] = Math.max(0, Number(p[k]) || 0); });
   if ("tables" in p) st.tables = Math.max(1, Math.min(200, Math.round(Number(p.tables) || 12)));
   ["taxOnTop", "pizzaDrink", "taxOn"].forEach(function (k) { if (k in p) st[k] = !!p[k]; });
+  if ("dayStart" in p) st.dayStart = Math.max(0, Math.min(10, Math.round(Number(p.dayStart) || 0)));
   if ("width" in p) st.width = p.width === "w58" ? "w58" : "w80";
   if (p.offer && typeof p.offer === "object") st.offer = { on: !!p.offer.on, amt: Math.max(0, Number(p.offer.amt) || 0), cats: Array.isArray(p.offer.cats) ? p.offer.cats : [] };
   if ("logo" in p) { if (!p.logo) delete st.logo; else if (String(p.logo).indexOf("data:image/") === 0 && p.logo.length <= 400000) st.logo = p.logo; else fail("The logo file is too large or not a valid image."); }
   if (p.theme && typeof p.theme === "object") { var t = p.theme; st.theme = { mode: t.mode === "light" ? "light" : "dark", style: ["solid", "glass", "neu", "flat"].indexOf(t.style) >= 0 ? t.style : "solid", accent: hex(t.accent) || "#ffc800", bg: hex(t.bg), text: hex(t.text), card: hex(t.card), preset: String(t.preset || "").slice(0, 20) }; }
   if (p.receipt && typeof p.receipt === "object") { var r = p.receipt, sz = function (x) { return ["s", "m", "l"].indexOf(x) >= 0 ? x : "m"; }, b = function (x, d) { return x == null ? d : !!x; };
-    st.receipt = { logo: b(r.logo, true), logoSize: sz(r.logoSize), font: sz(r.font), header: String(r.header || "").slice(0, 200), showAddress: b(r.showAddress, true), showPhone: b(r.showPhone, true), showCashier: b(r.showCashier, true), showCustomer: b(r.showCustomer, true), showTaxLine: b(r.showTaxLine, true), boldTotal: b(r.boldTotal, true), kot: b(r.kot, false) }; }
+    st.receipt = { logo: b(r.logo, true), logoSize: sz(r.logoSize), font: sz(r.font), header: String(r.header || "").slice(0, 200), showAddress: b(r.showAddress, true), showPhone: b(r.showPhone, true), showCashier: b(r.showCashier, true), showCustomer: b(r.showCustomer, true), showTaxLine: b(r.showTaxLine, true), boldTotal: b(r.boldTotal, true), kot: b(r.kot, false), kot2: b(r.kot2, false) }; }
   if (p.perms && typeof p.perms === "object") st.perms = { manager: { profit: !!(p.perms.manager || {}).profit }, cashier: { profit: !!(p.perms.cashier || {}).profit } };
   if (Array.isArray(p.offers)) {
     st.offers = p.offers.filter(function (o) { return o && ["pct", "flat", "free"].indexOf(o.type) >= 0 && ["bill", "cats", "items", undefined].indexOf(o.scope) >= 0 && String(o.name || "").trim(); }).slice(0, 30).map(function (o) { return {

@@ -57,14 +57,17 @@
       const rows = sortBy(kEntries(c.id), (e) => e.ts).map((e) => { bal += money(e.amount); return { ...e, balance: bal }; });
       return { customer: kPublic(c), opening: money(c.opening), rows };
     }
+    // business day: a restaurant open 4 PM to 4 AM sets dayStart = 4, so sales after midnight still count for the evening they belong to
+    const dayShift = () => Math.max(0, Math.min(10, Math.round(+(env.dayStart ? env.dayStart() : 0) || 0))) * 36e5;
+    const bizToday = () => ymd(new Date(now() - dayShift()));
     function khataPayment(u, p) {
       p = p || {}; const c = khataFind(p.id), amt = money(p.amount);
       if (!(amt > 0)) fail("Enter the amount received.");
       if (amt > 1e9) fail("The amount is too large.");
       const method = SUP_METHODS[p.method] ? p.method : "cash";
-      const date = p.date && validDate(p.date) ? p.date : ymd(new Date(now()));
+      const date = p.date && validDate(p.date) ? p.date : bizToday();
       if (date > ymd(new Date(now()))) fail("The date cannot be in the future.");
-      const ts = date === ymd(new Date(now())) ? now() : Date.parse(date + "T12:00:00");
+      const ts = date === bizToday() ? now() : Date.parse(date + "T12:00:00");
       const e = { id: env.uuid(), cust: c.id, ts, kind: "payment", amount: -amt, method, note: clean(p.note, 120), by: u.name, receipt: "PAY-" + String(nextNo("kpay")).padStart(5, "0") };
       D.put("kent", e); env.audit(u.name, "khata.payment", { id: c.id, amount: amt });
       return khataLedger(c.id);
@@ -113,8 +116,8 @@
       return sPublic(s);
     }
     function entryDate(p) {
-      const today = ymd(new Date(now())), date = p.date && validDate(p.date) ? p.date : today;
-      if (date > today) fail("The date cannot be in the future.");
+      const today = bizToday(), date = p.date && validDate(p.date) ? p.date : today;
+      if (date > ymd(new Date(now()))) fail("The date cannot be in the future.");
       return { date, ts: date === today ? now() : Date.parse(date + "T12:00:00") };
     }
     function supPurchase(u, p) {
@@ -178,7 +181,7 @@
     function kotsForState(kitchen) { const since = now() - (kitchen ? 1 : 2) * 864e5; return sortBy(D.all("kot").filter((k) => !k.done || k.ts > since), (k) => k.ts); }
 
     /* ---------------- money summaries for Dashboard and Reports ---------------- */
-    function between(start, end) { return { t0: Date.parse(start + "T00:00:00"), t1: Date.parse(end + "T23:59:59.999") }; }
+    function between(start, end) { const h = dayShift(); return { t0: Date.parse(start + "T00:00:00") + h, t1: Date.parse(end + "T23:59:59.999") + h }; }
     function finance(start, end) {
       if (!validDate(start) || !validDate(end) || end < start) fail("Choose a valid date range.");
       const { t0, t1 } = between(start, end), ords = env.ordersBetween(t0, t1).filter((o) => o.status === "paid");

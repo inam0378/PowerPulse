@@ -984,7 +984,8 @@ function noBusinessScreen(me){
   $("#nb_re").onclick=()=>enter();$("#nb_lo").onclick=()=>logout();
 }
 /* ============ dashboard ============ */
-const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
+const BH=()=>OFFLINE&&S&&S.settings?Math.max(0,Math.min(10,+S.settings.dayStart||0)):0; // hour the business day starts: open till 4 AM = 4
+const dayKey=ts=>{const d=new Date(ts-BH()*36e5);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
 const paid=()=>S.orders.filter(o=>o.status==="paid");
 function canProfit(){if(!S)return false;if(MODE==="local")return UI.role==="owner"||!!(((S.settings.perms||{})[UI.role]||{}).profit);return !!(S.me&&S.me.profit)}
 function unitCost(id,size){const it=S.items.find(i=>i.id===id);if(!it)return 0;const sc=it.sizeCosts||{};if(size&&sc[size]!=null&&sc[size]!=="")return +sc[size];if(it.cost!=null&&it.cost!=="")return +it.cost;if(it.components&&it.components.length)return it.components.reduce((a,c)=>a+unitCost(c.id,c.size)*(c.qty||1),0);return 0}
@@ -1246,9 +1247,12 @@ function receiptHTML(o){
 }
 function khataRcHTML(o){const k=o.khata;
   return `<hr><div class="c" style="font-weight:700;font-size:1.1em">ADDED TO KHATA (CREDIT)</div><div class="r"><span>Customer</span><span>${esc(k.name)}</span></div><div class="r"><span>Phone</span><span>${esc(k.phone)}</span></div><div class="r"><span>Order type</span><span>${KTYPE[o.type]||esc(o.type)}</span></div><div class="r"><span>This bill</span><span>${o.total.toLocaleString()}</span></div><div class="r"><span>Previous balance</span><span>${Math.round(k.prev).toLocaleString()}</span></div><div class="r" style="font-weight:700"><span>New balance</span><span>${Math.round(k.balance).toLocaleString()}</span></div>`}
-function kotHTML(o){
+const copyHead=l=>l?`<div class="c" style="border:1.5px solid #000;font-weight:800;padding:2px 0;margin-bottom:4px;letter-spacing:1px">${l}</div>`:"";
+// kitchen slip twice when the owner wants it: one for the kitchen, one for the waiter, each on its own cut
+const kotSlips=fn=>(S.settings.receipt||{}).kot2?`<div class="pgb">${fn("KITCHEN COPY")}</div>${fn("WAITER COPY")}`:fn("");
+function kotHTML(o,copy){
   const s=S.settings;
-  return `<div class="rc kot ${s.width}"><div class="c kb">KITCHEN · ${ono(o.no)}</div>${o.table?`<div class="c kb">TABLE ${esc(o.table)}</div><div class="c">Waiter: ${esc(o.waiter||"")}</div>`:""}<div class="r"><span>${esc(o.type)}</span><span>${new Date(o.ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</span></div>${o.cust&&o.cust.name?`<div>Customer: ${esc(o.cust.name)}</div>`:""}<hr>
+  return `<div class="rc kot ${s.width}">${copyHead(copy)}<div class="c kb">KITCHEN · ${ono(o.no)}</div>${o.table?`<div class="c kb">TABLE ${esc(o.table)}</div><div class="c">Waiter: ${esc(o.waiter||"")}</div>`:""}<div class="r"><span>${esc(o.type)}</span><span>${new Date(o.ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</span></div>${o.cust&&o.cust.name?`<div>Customer: ${esc(o.cust.name)}</div>`:""}<hr>
   ${o.lines.map(l=>`<div class="kb">${l.qty} x ${esc(l.name)}</div>${(l.parts||[]).map(p=>`<div class="km" style="font-weight:400">- ${p.qty*l.qty} x ${esc(p.name)}</div>`).join("")}${(l.mods||[]).map(x=>`<div class="km">${x.m==="no"?"** NO "+esc(x.n).toUpperCase()+" **":MODL[x.m].toUpperCase()+" "+esc(x.n).toUpperCase()}</div>`).join("")}${l.note?`<div class="kn">Note: ${esc(l.note)}</div>`:""}`).join("<hr>")}
   ${(o.free||[]).map(f=>`<hr><div class="kb">${f.qty} x ${esc(f.name)} (free)</div>`).join("")}<hr><div class="c">${esc(o.by||"")}</div></div>`;
 }
@@ -1330,8 +1334,8 @@ function printHTML(html){ /* prints in a hidden frame so the receipt and the kit
   const imgs=[...d.images].filter(i=>!i.complete);imgs.length?Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(go,50)):setTimeout(go,150);
 }
 const printReceipt=o=>printHTML(receiptHTML(o));
-const printKot=o=>printHTML(kotHTML(o));
-const printBoth=o=>printHTML(`<div class="pgb">${receiptHTML(o)}</div>${kotHTML(o)}`);
+const printKot=o=>printHTML(kotSlips(l=>kotHTML(o,l)));
+const printBoth=o=>printHTML(`<div class="pgb">${receiptHTML(o)}</div>${kotSlips(l=>kotHTML(o,l))}`);
 function receipt(o){
   const m=modal(`<h2>Receipt</h2>${receiptHTML(o)}
    <p class="muted" style="font-size:12px;margin-top:12px">${inFrame?"Printing is off in this preview. Open the app on Windows to print on the thermal printer.":"After pressing Print, choose the thermal printer (set it as default the first time)."}</p>
@@ -1519,9 +1523,9 @@ Object.assign(DO,{
   async tabCancel(table,reason){await rpc("tab_cancel",{p_table:table,p_reason:reason});return pull()},
   async kotDone(id,undo){await rpc("kot_done",{p_id:id,p_undo:!!undo});return pull()}
 });
-function kotTicketHTML(k){
+function kotTicketHTML(k,copy){
   const s=S.settings;
-  return `<div class="rc kot ${s.width}"><div class="c kb">KOT #${String(k.no).padStart(4,"0")}</div><div class="c kb">TABLE ${esc(k.table)}</div><div class="c">Waiter: ${esc(k.waiter||"")}</div>
+  return `<div class="rc kot ${s.width}">${copyHead(copy)}<div class="c kb">KOT #${String(k.no).padStart(4,"0")}</div><div class="c kb">TABLE ${esc(k.table)}</div><div class="c">Waiter: ${esc(k.waiter||"")}</div>
   <div class="r"><span>Dine-In</span><span>${new Date(k.ts).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div><hr>
   ${k.lines.map(l=>`<div class="kb">${l.qty} x ${esc(l.name)}</div>${(l.parts||[]).map(p=>`<div class="km" style="font-weight:400">- ${p.qty*l.qty} x ${esc(p.name)}</div>`).join("")}${(l.mods||[]).map(x=>`<div class="km">${x.m==="no"?"** NO "+esc(x.n).toUpperCase()+" **":MODL[x.m].toUpperCase()+" "+esc(x.n).toUpperCase()}</div>`).join("")}${l.note?`<div class="kn">Note: ${esc(l.note)}</div>`:""}`).join("<hr>")}
   <hr><div class="c">${k.lines.reduce((a,l)=>a+l.qty,0)} item${k.lines.reduce((a,l)=>a+l.qty,0)==1?"":"s"} · sent by ${esc(k.by||"")}</div></div>`;
@@ -1529,8 +1533,8 @@ function kotTicketHTML(k){
 function kotModal(k,fresh){
   const m=modal(`<h2>${fresh?"Sent to the kitchen":"Kitchen order ticket"}</h2>${fresh?`<p class="muted" style="margin-top:-6px">Only the new items are on this ticket. Prices are never printed for the kitchen.</p>`:""}
    <div class="kotwrap">${kotTicketHTML(k)}</div>
-   <div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap">${inFrame?"":`<button class="btn y" id="kp" ${fresh?"autofocus":""}>${ic("print")} Print KOT</button>`}<button class="btn" id="x">${fresh?"Done":"Close"}</button></div>`);
-  m.querySelector("#x").onclick=()=>close();const p=m.querySelector("#kp");p&&(p.onclick=()=>printHTML(kotTicketHTML(k)));
+   <div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap">${inFrame?"":`<button class="btn y" id="kp" ${fresh?"autofocus":""}>${ic("print")} Print KOT${(S.settings.receipt||{}).kot2?" (2 copies)":""}</button>`}<button class="btn" id="x">${fresh?"Done":"Close"}</button></div>`);
+  m.querySelector("#x").onclick=()=>close();const p=m.querySelector("#kp");p&&(p.onclick=()=>printHTML(kotSlips(l=>kotTicketHTML(k,l))));
 }
 function kotHistory(){
   const ks=[...(S.kots||[])].sort((a,b)=>b.ts-a.ts);
@@ -1623,7 +1627,7 @@ function confirmBox(title,text,label,fn){
   const m=modal(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><p class="bad-t" id="cbe" style="min-height:18px"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="x">Cancel</button><button class="btn bad" id="ok">${esc(label)}</button></div>`);
   m.querySelector("#x").onclick=()=>close();m.querySelector("#ok").onclick=()=>busy(m.querySelector("#ok"),async()=>{try{await fn();close()}catch(e){m.querySelector("#cbe").textContent=e.message}});
 }
-const todayL=()=>ymdL(new Date());
+const todayL=()=>ymdL(new Date(Date.now()-BH()*36e5)); // business day
 function payReceived(c,done){
   const m=modal(`<h2>Payment received</h2><p class="muted" style="margin-top:-6px">${esc(c.name)} owes ${pkr(Math.max(0,c.balance))} now.</p>
    <div class="fgrid"><label class="f">Amount (PKR)<input class="in num" id="pa" inputmode="decimal" autofocus value="${c.balance>0?c.balance:""}"></label><label class="f">Date<input class="in" type="date" id="pd" value="${todayL()}" max="${todayL()}"></label>
@@ -1750,7 +1754,7 @@ function repQuery(){const r=UI.rep;return r.mode==="daily"?{mode:"daily",date:r.
 let REPSEQ=0;
 function vReports(){
   if(!OFFLINE){$("#view").innerHTML=`<div class="card empty" style="padding:30px">Sales reports are part of RestoPulse Offline.</div>`;return}
-  const t=new Date(),td=ymdL(t);
+  const t=new Date(),td=ymdL(new Date(Date.now()-BH()*36e5));
   UI.rep=UI.rep||{mode:"daily",date:td,mon:td.slice(5,7),year:td.slice(0,4),start:td.slice(0,8)+"01",end:td};
   const r=UI.rep,yrs=[];for(let y=t.getFullYear()+1;y>=t.getFullYear()-9;y--)yrs.push(String(y));
   const ysel=`<label class="f">Year<select class="sel" id="rp_y">${yrs.map(y=>`<option ${y===r.year?"selected":""}>${y}</option>`).join("")}</select></label>`;
@@ -1948,7 +1952,7 @@ function rcCard(){
     <label class="f">Special top line (e.g. "Free Home Delivery")<input class="in" id="r_head" value="${esc(r.header)}"></label>
     <label class="f">Tagline<input class="in" id="r_tag" value="${esc(s.tagline)}"></label>
     <label class="f">Bottom line (footer)<input class="in" id="r_foot" value="${esc(s.footer)}"></label>
-    <div class="chk2">${chk("logo","Show logo")}${chk("showAddress","Address")}${chk("showPhone","Phone")}${chk("showCashier","Cashier name")}${chk("showCustomer","Customer name")}${chk("showTaxLine","Tax line")}${chk("boldTotal","Total bold")}${chk("kot","Kitchen slip with every receipt (one Print = 2 slips)")}</div>
+    <div class="chk2">${chk("logo","Show logo")}${chk("showAddress","Address")}${chk("showPhone","Phone")}${chk("showCashier","Cashier name")}${chk("showCustomer","Customer name")}${chk("showTaxLine","Tax line")}${chk("boldTotal","Total bold")}${chk("kot","Kitchen slip with every receipt (one Print = receipt + kitchen slip)")}${chk("kot2","Kitchen slip twice: kitchen copy + waiter copy")}</div>
     <p id="r_err" style="color:var(--bad);min-height:18px;margin:0"></p><div class="row" style="justify-content:flex-end"><button class="btn y" type="button" id="r_save">Save receipt design</button></div>
    </div>
    <div class="rcprev" id="r_prev"></div></div>`;
@@ -1994,6 +1998,7 @@ function vSet(){
    <label class="f">Phone<input class="in" id="s_phone" value="${esc(s.phone)}"></label>
    <label class="f">PRA / NTN number<input class="in" id="s_ntn" value="${esc(s.ntn)}"></label>
    <div class="full taxbox"${OFFLINE?"":" hidden"}><label class="chkrow"><input type="checkbox" id="s_taxon" ${TAXON()?"checked":""}> Charge tax on bills</label><p class="muted" style="font-size:12px;margin:4px 0 0">When this is off, bills, receipts and reports have no tax. Turn it on only if your restaurant charges sales tax.</p></div>
+   ${OFFLINE?`<div class="full taxbox"><label class="f" style="max-width:320px">Business day starts at<select class="sel" id="s_day">${Array.from({length:11},(_,h)=>`<option value="${h}" ${(+s.dayStart||0)===h?"selected":""}>${h?h+":00 AM":"12:00 AM (midnight)"}</option>`).join("")}</select></label><p class="muted" style="font-size:12px;margin:6px 0 0">Today's sales, the dashboard and the daily report count from this time until the same time the next day. A restaurant open from 4 PM to 4 AM chooses 4:00 AM, so bills after midnight still count for that night.</p></div>`:""}
    <div class="full fgrid" id="s_taxf" ${TAXON()?"":"hidden"}><label class="f">Cash tax %<input class="in" id="s_cash" type="number" step="0.1" value="${s.cashTax}"></label>
    <label class="f">Card / QR tax %<input class="in" id="s_card" type="number" step="0.1" value="${s.cardTax}"></label>
    <label class="f full">How tax is applied<select class="sel" id="s_top"><option value="0">Included in menu rate</option><option value="1">Added on top of menu rate</option></select></label></div>
@@ -2019,14 +2024,14 @@ function vSet(){
   $("#s_top").value=s.taxOnTop?"1":"0";$("#s_w").value=s.width;$("#s_taxon").onchange=e=>{$("#s_taxf").hidden=!e.target.checked};
   OFFLINE?waiterCard():$("#wtCard").remove();brandCard();rcCard();offCard();permCard();OFFLINE&&S.me.role==="owner"&&offlineCard();$("#setImp").onclick=()=>menuImport();
   $("#sf").onsubmit=e=>{e.preventDefault();const v=id=>$(id).value;
-    const ns={name:v("#s_name"),tagline:v("#s_tag"),address:v("#s_addr"),phone:v("#s_phone"),ntn:v("#s_ntn"),cashTax:+v("#s_cash")||0,cardTax:+v("#s_card")||0,taxOnTop:v("#s_top")==="1",...(OFFLINE?{taxOn:$("#s_taxon").checked}:{}),deliveryFee:+v("#s_fee")||0,width:v("#s_w"),lowStock:+v("#s_low")||0,footer:v("#s_foot"),
+    const ns={name:v("#s_name"),tagline:v("#s_tag"),address:v("#s_addr"),phone:v("#s_phone"),ntn:v("#s_ntn"),cashTax:+v("#s_cash")||0,cardTax:+v("#s_card")||0,taxOnTop:v("#s_top")==="1",...(OFFLINE?{taxOn:$("#s_taxon").checked,dayStart:+$("#s_day").value}:{}),deliveryFee:+v("#s_fee")||0,width:v("#s_w"),lowStock:+v("#s_low")||0,footer:v("#s_foot"),
       offer:{on:$("#o_on").checked,amt:+v("#o_amt")||0,cats:[...document.querySelectorAll("[data-oc]")].filter(x=>x.checked).map(x=>x.dataset.oc)},pizzaDrink:$("#o_pd").checked};
     busy($("#ssv"),async()=>{try{await DO.settings(ns);toast("Settings saved")}catch(e){$("#serr").textContent=e.message}})};
   if($("#uf")){
-    const loadStaff=async()=>{try{const us=await api("/api/users");$("#staff").innerHTML=us.map(u=>`<div class="top-item"><div><b style="color:var(--fg)">${esc(u.name)}</b> <span class="pill ${u.role==="owner"?"y":"ok"}">${u.role}</span><div>${esc(u.login)}</div></div><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-upw="${u.id}" data-un="${esc(u.name)}">Password</button>${u.role!=="owner"?`<button class="btn sm" data-ua="${u.id}" data-a="${u.active?0:1}">${u.active?"Disable":"Enable"}</button>`:""}</div></div>`).join("");
+    const loadStaff=async()=>{try{const us=await api("/api/users");if(!$("#staff"))return; /* user left Settings meanwhile */$("#staff").innerHTML=us.map(u=>`<div class="top-item"><div><b style="color:var(--fg)">${esc(u.name)}</b> <span class="pill ${u.role==="owner"?"y":"ok"}">${u.role}</span><div>${esc(u.login)}</div></div><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-upw="${u.id}" data-un="${esc(u.name)}">Password</button>${u.role!=="owner"?`<button class="btn sm" data-ua="${u.id}" data-a="${u.active?0:1}">${u.active?"Disable":"Enable"}</button>`:""}</div></div>`).join("");
       document.querySelectorAll("[data-upw]").forEach(b=>b.onclick=()=>{const m=modal(`<h2>${esc(b.dataset.un)}: new password</h2><form id="pwf" style="display:flex;flex-direction:column;gap:12px"><input class="in" id="np" type="text" minlength="6" required autofocus placeholder="New password (6+)"><p id="pwe" style="color:var(--bad);margin:0"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="x">Back</button><button class="btn y">Save</button></div></form>`);
         m.querySelector("#x").onclick=close;m.querySelector("#pwf").onsubmit=async e=>{e.preventDefault();try{await api("/api/users/"+b.dataset.upw+"/password","POST",{password:m.querySelector("#np").value});close();toast("Password changed")}catch(x){m.querySelector("#pwe").textContent=x.message}}});
-      document.querySelectorAll("[data-ua]").forEach(b=>b.onclick=()=>busy(b,async()=>{await api("/api/users/"+b.dataset.ua+"/active","POST",{active:b.dataset.a==="1"});loadStaff()}))}catch(e){$("#staff").textContent=e.message}};
+      document.querySelectorAll("[data-ua]").forEach(b=>b.onclick=()=>busy(b,async()=>{await api("/api/users/"+b.dataset.ua+"/active","POST",{active:b.dataset.a==="1"});loadStaff()}))}catch(e){const x=$("#staff");x&&(x.textContent=e.message)}};
     loadStaff();
     const gen=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let p="";const r=crypto.getRandomValues(new Uint32Array(9));r.forEach(x=>p+=a[x%a.length]);$("#u_pw").value=p.slice(0,4)+"-"+p.slice(4)};
     const slug=uname(S.business.name||S.settings.name||"").replace(/[._-]/g,"").slice(0,12);let touched=false;
@@ -2274,6 +2279,7 @@ function licBox(box,L){
 async function offlineCard(){
   const c=$("#offlineCard");if(!c)return;let I;
   try{I=await rpc("offline_info")}catch(e){c.innerHTML=`<h3>Offline</h3><p class="bad-t">${esc(e.message)}</p>`;return}
+  if(!c.isConnected)return; // the owner left Settings while it was loading
   if(TABLET)return tabletCard(c,I);
   const dd=t=>t?new Date(t).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
   const others=(I.devices||[]).filter(d=>d.label!=="Counter PC (server)").length;
