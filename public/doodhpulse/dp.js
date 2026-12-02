@@ -3,7 +3,7 @@
    Nothing is sent to Power Pulse or any server. */
 (function () {
 "use strict";
-var VERSION = "1.1.1";
+var VERSION = "1.1.2";
 var SUPPORT_WA = "923100007049"; // Power Pulse WhatsApp (0310-0007049)
 var SUPPORT_TXT = "0310-0007049";
 // Public half of the Power Pulse license key pair (same pair as RestoPulse). Device codes here start with MD-.
@@ -834,5 +834,14 @@ idbOpen().then(function (d) { DB = SDB = d; return idbGetAll("meta", DB); }).the
 }).catch(function (e) {
   APP.innerHTML = '<div class="gate"><div class="box"><div class="card"><h2>DoodhPulse could not open its storage</h2><p class="mut">' + esc(e && e.message) + '</p><p class="mut">Use Google Chrome (not Incognito) and make sure the phone has free space.</p></div></div></div>';
 });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+if ("serviceWorker" in navigator) {
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+  // A new version took over: on the activate screen reload at once (it may carry a new license check); elsewhere ask first.
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadSW) return;
+    if (document.getElementById("gCode")) location.reload();
+    else toast("DoodhPulse updated. Close and reopen the app to use the new version.");
+  });
+}
 })();
