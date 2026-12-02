@@ -25,7 +25,10 @@ function fmtTime(ts) { var d = new Date(ts); var h = d.getHours(), m = d.getMinu
 function b64u(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 function sha256hex(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
 function waNum(p) { p = String(p || "").replace(/\D/g, ""); if (!p) return ""; if (p.indexOf("0") === 0) p = "92" + p.slice(1); else if (p.indexOf("92") !== 0 && p.length === 10) p = "92" + p; return p; }
-function openWA(phone, text) { var n = waNum(phone); window.open("https://wa.me/" + n + "?text=" + encodeURIComponent(text), "_blank"); }
+// Android app (APK) build: a small native bridge handles links, sharing files and printing.
+var NATIVE = window.DPNative || null;
+function openUrl(u) { if (NATIVE) NATIVE.openUrl(u); else window.open(u, "_blank"); }
+function openWA(phone, text) { var n = waNum(phone); openUrl("https://wa.me/" + n + "?text=" + encodeURIComponent(text)); }
 
 /* ---------------- Urdu ---------------- */
 var UR = {
@@ -427,7 +430,7 @@ function printReceipt(e) {
     e.lines.map(function (l) { return "<div>" + esc(l.name) + "</div>" + r(qf(l.qty) + " " + esc(l.unit) + " x " + l.rate, rs(l.amt)); }).join("") + "<hr>" +
     '<div class="r b"><span>TOTAL</span><span>' + rs(e.total) + "</span></div>" + r("Paid", rs(e.paid)) + (e.total - e.paid > 0 ? r("Udhaar", rs(e.total - e.paid)) : "") +
     (c ? r("Khata balance", rs(custBalance(c))) : "") + "<hr>" + (shop.footer ? '<div class="c">' + esc(shop.footer) + "</div>" : "") + '<div class="c">DoodhPulse</div>';
-  setTimeout(function () { window.print(); }, 50);
+  setTimeout(function () { if (NATIVE) NATIVE.print(); else window.print(); }, 50);
 }
 function showReceipt(e) {
   var c = e.cust ? cust(e.cust) : null;
@@ -725,6 +728,7 @@ function bindSettings() {
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (s) { var el = $("#stStore"); if (el) el.textContent = "Using " + (s.usage / 1048576).toFixed(1) + " MB."; });
 }
 function saveFile(name, text, type) {
+  if (NATIVE) { try { NATIVE.shareFile(name, text, type); return Promise.resolve(); } catch (e) { return Promise.reject(e); } }
   var blob = new Blob([text], { type: type });
   var file; try { file = new File([blob], name, { type: type }); } catch (e) {}
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -834,7 +838,7 @@ idbOpen().then(function (d) { DB = SDB = d; return idbGetAll("meta", DB); }).the
 }).catch(function (e) {
   APP.innerHTML = '<div class="gate"><div class="box"><div class="card"><h2>DoodhPulse could not open its storage</h2><p class="mut">' + esc(e && e.message) + '</p><p class="mut">Use Google Chrome (not Incognito) and make sure the phone has free space.</p></div></div></div>';
 });
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !NATIVE) {
   var hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").catch(function () {});
   // A new version took over: on the activate screen reload at once (it may carry a new license check); elsewhere ask first.
