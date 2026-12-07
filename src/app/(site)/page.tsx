@@ -8,6 +8,7 @@ import { PricingTable } from "@/components/sections/PricingTable";
 import { FaqList } from "@/components/sections/FaqList";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { TabletAppBand } from "@/components/sections/TabletAppBand";
+import { ClinicPulseBand } from "@/components/sections/ClinicPulseBand";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
 import { Counter } from "@/components/ui/Counter";
@@ -42,6 +43,8 @@ export default async function HomePage() {
       <Hero settings={settings} products={products} />
 
       <TabletAppBand />
+
+      <ClinicPulseBand />
 
       {/* Introduction + ecosystem overview */}
       <section id="ecosystem" className="container-pp scroll-mt-24 py-24">
