@@ -1,0 +1,31 @@
+{
+  "name": "PCMR — Material + Rent",
+  "short_name": "PCMR",
+  "id": "/pcmr-app",
+  "start_url": "/pcmr-app",
+  "scope": "/pcmr-app",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3EDDD",
+  "theme_color": "#E0570B",
+  "lang": "en",
+  "description": "Construction material sale and rent: stock, bills, rentals, deposits, khata. Works offline.",
+  "icons": [
+    {
+      "src": "/pcmr-app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/pcmr-app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/pcmr-app/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

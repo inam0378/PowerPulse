@@ -56,7 +56,7 @@ export default function PowerEstatePage() {
                   <Download className="size-5" aria-hidden="true" />Download for Android{POWER_ESTATE.apkSizeMb ? ` · ${POWER_ESTATE.apkSizeMb} MB` : ""}
                 </a>
               </div>
-              <p className="mt-3 text-sm text-muted">Version {POWER_ESTATE.version} · Android 7 or newer · free trial, then a licence key</p>
+              <p className="mt-3 text-sm text-muted">Version {POWER_ESTATE.version} · Android 7 or newer · needs a licence key to start</p>
             </div>
             <div className="mx-auto w-full max-w-xs">
               <Image src="/power-estate/badge.png" alt="Power Estate — Trusted Property Partner" width={640} height={640} className="rounded-full shadow-2xl" priority />
@@ -84,17 +84,17 @@ export default function PowerEstatePage() {
             <ol className="mt-4 space-y-3">
               <Step n={1}>Open this page in <b className="text-text">Chrome</b> on your Android phone and tap <b className="text-text">Download for Android</b>.</Step>
               <Step n={2}>Open the downloaded <b className="text-text">PowerEstate.apk</b>. If asked, allow <b className="text-text">“Install unknown apps”</b> for Chrome, go back and tap <b className="text-text">Install</b>.</Step>
-              <Step n={3}>Open Power Estate and start — the free trial needs nothing.</Step>
+              <Step n={3}>Open Power Estate. It shows your <b className="text-text">device code</b> — send it to us (button in the app) and paste the licence key we send back.</Step>
             </ol>
             <p dir="rtl" lang="ur" className="mt-5 rounded-xl bg-white/5 p-4 leading-loose text-text-2" style={{ fontFamily: "'Noto Nastaliq Urdu', serif" }}>
-              کروم میں ”ڈاؤن لوڈ“ دبائیں، فائل کھولیں اور انسٹال کریں۔
+              کروم میں ”ڈاؤن لوڈ“ دبائیں، فائل کھولیں اور انسٹال کریں۔ ایپ کھلنے پر ڈیوائس کوڈ ہمیں واٹس ایپ کریں، ہم لائسنس کی بھیجیں گے۔
             </p>
           </div>
           <div className="glass rounded-2xl p-6">
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><KeyRound className="size-5" style={{ color: GOLD }} aria-hidden="true" />Licence key</h2>
-            <p className="mt-2 text-text-2">After the free trial, Power Estate keeps your data and asks for a licence key made for your phone.</p>
+            <p className="mt-2 text-text-2">Power Estate starts only after it is activated. Every phone has its own device code, and a key works only on the phone it was made for.</p>
             <ul className="mt-4 space-y-2">
-              {["In the app: More → Licence shows your device code.", "Send it to Power Pulse on WhatsApp (one tap in the app).", "Paste the key you receive → Activate. Done."].map((s) => (
+              {["Install and open Power Estate — it shows your device code.", "Send it to Power Pulse on WhatsApp (one tap in the app).", "Paste the key you receive → Activate. Done."].map((s) => (
                 <li key={s} className="flex items-start gap-2 text-sm text-text-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{s}</li>
               ))}
             </ul>

@@ -17,7 +17,7 @@ export interface OfflineApp {
   logo: string;            // /public path
   apk: string;             // file name on the downloads branch
   webApp?: string;         // iPhone / browser web app, when there is one
-  gated: boolean;          // true: the app does not open at all until activated; false: free trial first
+  gated: boolean;          // true: the app does not open at all until activated
 }
 
 export const DOWNLOADS = "https://github.com/inam0378/PowerPulse/raw/downloads";
@@ -31,7 +31,7 @@ export const APPS: Record<AppId, OfflineApp> = {
   "power-estate": {
     id: "power-estate", name: "Power Estate", full: "Power Estate — property dealer app", kind: "POWER_ESTATE", prefix: "PE1.",
     env: "POWER_ESTATE_LICENSE_PRIVATE_KEY", publicHex: "e108fa0b3e2b459afde7a719e487fd0c1bffc624de09a65263561daf24c365f3",
-    color: "#C9A24E", logo: "/power-estate/logo.png", apk: "PowerEstate.apk", gated: false,
+    color: "#C9A24E", logo: "/power-estate/logo.png", apk: "PowerEstate.apk", gated: true,
   },
 };
 
