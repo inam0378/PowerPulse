@@ -5,6 +5,6 @@ export const PCMR = {
   apkUrl: "https://github.com/inam0378/PowerPulse/releases/download/pcmr-android/PCMR.apk",
   apkSizeMb: 0,              // shown next to the button when set
   apkReady: false,           // true once the signed APK is uploaded
-  webAppUrl: "/pcmr-app/",   // iPhone (and Android) web app, installed from the browser
+  webAppUrl: "/pcmr-app",   // iPhone (and Android) web app, installed from the browser
   webReady: false,           // true once the web app is uploaded to public/pcmr-app
 };
