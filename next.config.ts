@@ -19,6 +19,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Clinic Pulse Android app: serve the APK as a download with the right type
+        source: "/downloads/:file(.*\\.apk)",
+        headers: [
+          { key: "Content-Type", value: "application/vnd.android.package-archive" },
+          { key: "Content-Disposition", value: "attachment" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
         // RestoPulse Tablet (offline PWA): the barcode scanner may use the tablet camera
         source: "/restopulse-tablet/:path*",
         headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }],

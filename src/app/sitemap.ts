@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     prisma.product.findMany({ where: { status: { in: [...PUBLIC_STATUSES] } }, select: { slug: true, updatedAt: true } }),
     prisma.project.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
   ]);
-  const pages = ["", "/software", "/apps", "/pcmr", "/power-estate", "/projects", "/pricing", "/about", "/contact"].map((p) => ({
+  const pages = ["", "/software", "/apps", "/pcmr", "/power-estate", "/clinic-pulse", "/projects", "/pricing", "/about", "/contact"].map((p) => ({
     url: `${base}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.8,
   }));
   return [
