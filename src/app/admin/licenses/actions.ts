@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { kindOf, makeLicenseKey, makePcmrKey, pcmrDeviceCode } from "@/lib/license";
+import { appDeviceCode, kindOf, makeAppKey, makeLicenseKey } from "@/lib/license";
+import { appById } from "@/lib/apps";
 import type { FormState } from "../actions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -42,16 +43,19 @@ export async function issueLicense(_: FormState, f: FormData): Promise<FormState
 /** Today in Pakistan, as YYYY-MM-DD. */
 const pkToday = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 
-export async function issuePcmrLicense(_: FormState, f: FormData): Promise<FormState> {
+/** PCMR / Power Estate: a key for one phone's device code. */
+export async function issueAppLicense(_: FormState, f: FormData): Promise<FormState> {
   const session = await requireAdmin();
+  const app = appById(str(f, "app"));
+  if (!app) return { error: "Unknown app." };
   let id = "";
   try {
-    const device = pcmrDeviceCode(str(f, "machineCode"));
-    if (!device) return { error: "Device code is not valid. PCMR shows it on its activation screen, like A1B2-C3D4-E5F6-0718 (16 letters/numbers)." };
+    const device = appDeviceCode(str(f, "machineCode"));
+    if (!device) return { error: `Device code is not valid. ${app.name} shows it on its licence screen, like A1B2-C3D4-E5F6-0718 (16 letters/numbers).` };
     const name = str(f, "name").slice(0, 60);
-    if (!name) return { error: "Enter the shop name." };
+    if (!name) return { error: "Enter the customer / business name." };
     const issued = pkToday();
-    const v = str(f, "validity") || "L";
+    const v = str(f, "validity") || "12";
     let until: string | null = null;
     if (v === "date") {
       until = str(f, "until");
@@ -61,14 +65,14 @@ export async function issuePcmrLicense(_: FormState, f: FormData): Promise<FormS
       const d = new Date(issued + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + Number(v)); d.setUTCDate(d.getUTCDate() - 1);
       until = d.toISOString().slice(0, 10);
     } else if (v !== "L") return { error: "Choose how long the license is valid." };
-    const key = makePcmrKey({ device, until, issued });
+    const key = makeAppKey(app, { device, until, issued });
     const row = await prisma.license.create({
-      data: { kind: "PCMR", machineCode: device, name, devices: 1, expires: until, phone: str(f, "phone").replace(/[^\d+]/g, "").slice(0, 20), note: str(f, "note").slice(0, 300), key, issuedBy: session.name || session.email },
+      data: { kind: app.kind, machineCode: device, name, devices: 1, expires: until, phone: str(f, "phone").replace(/[^\d+]/g, "").slice(0, 20), note: str(f, "note").slice(0, 300), key, issuedBy: session.name || session.email },
     });
     id = row.id;
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Something went wrong." };
   }
-  revalidatePath("/admin/licenses/pcmr");
-  redirect(`/admin/licenses/pcmr?issued=${id}`);
+  revalidatePath(`/admin/licenses/${app.id}`);
+  redirect(`/admin/licenses/${app.id}?issued=${id}`);
 }

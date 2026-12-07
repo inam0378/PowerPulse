@@ -43,7 +43,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The tablet app's files use relative links, so its page must be opened inside the /restopulse-tablet/ folder.
-    return [{ source: "/restopulse-tablet", destination: "/restopulse-tablet/index.html", permanent: false }];
+    // App downloads: the APKs live on this repository's public "downloads" branch (no sign-in needed anywhere)
+    const DL = "https://github.com/inam0378/PowerPulse/raw/downloads";
+    return [
+      { source: "/restopulse-tablet", destination: "/restopulse-tablet/index.html", permanent: false },
+      { source: "/download/pcmr", destination: `${DL}/PCMR.apk`, permanent: false },
+      { source: "/download/power-estate", destination: `${DL}/PowerEstate.apk`, permanent: false },
+    ];
   },
   async rewrites() {
     // PCMR web app lives at /pcmr-app (Next.js drops the trailing slash). That address, and any page inside it
