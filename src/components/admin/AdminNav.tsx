@@ -13,7 +13,7 @@ const items = [
   { href: "/admin/testimonials", label: "Testimonials", icon: Quote },
   { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
   { href: "/admin/inquiries", label: "Inquiries", icon: Inbox },
-  { href: "/admin/licenses", label: "RestoPulse licenses", icon: KeyRound },
+  { href: "/admin/licenses", label: "App licenses", icon: KeyRound },
   { href: "/admin/settings", label: "Site content", icon: Settings },
   { href: "/admin/users", label: "Users", icon: Users },
 ];

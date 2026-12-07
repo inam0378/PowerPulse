@@ -6,6 +6,7 @@ import { Section, Select, Text } from "@/components/admin/Fields";
 import { CopyButton } from "@/components/admin/CopyButton";
 import { LICENSE_ENV, signerStatus } from "@/lib/license";
 import { issueLicense } from "./actions";
+import { LicenseTabs } from "@/components/admin/LicenseTabs";
 
 export const metadata = { title: "RestoPulse licenses" };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
   const q = (sp.q || "").trim();
   const [rows, issued, counts] = await Promise.all([
     prisma.license.findMany({
-      where: q ? { OR: [{ machineCode: { contains: q.toUpperCase() } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } : undefined,
+      where: { kind: { in: ["PC", "TABLET"] }, ...(q ? { OR: [{ machineCode: { contains: q.toUpperCase() } }, { name: { contains: q, mode: "insensitive" as const } }, { phone: { contains: q } }] } : {}) },
       orderBy: { createdAt: "desc" }, take: 200,
     }),
     sp.issued ? prisma.license.findUnique({ where: { id: sp.issued } }) : null,
@@ -40,6 +41,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-5xl">
+      <LicenseTabs active="/admin/licenses" />
       <PageHeader title="RestoPulse licenses" description="One place to make license keys for both offline versions: laptop / counter PC (codes start with RP-) and tablet / phone (codes start with RT-). Every key you make is saved below." />
 
       {status !== "ok" && (

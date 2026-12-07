@@ -11,6 +11,7 @@ import { Magnetic } from "../ui/Magnetic";
 
 const links = [
   { href: "/software", label: "Software" },
+  { href: "/pcmr", label: "PCMR" },
   { href: "/projects", label: "Projects" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
