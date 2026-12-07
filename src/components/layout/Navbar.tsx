@@ -3,7 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Tablet, X } from "lucide-react";
+import Image from "next/image";
 import clsx from "clsx";
 import { Logo } from "./Logo";
 import { ButtonLink } from "../ui/Button";
@@ -11,14 +12,19 @@ import { Magnetic } from "../ui/Magnetic";
 
 const links = [
   { href: "/software", label: "Software" },
-  { href: "/apps", label: "Apps" },
   { href: "/projects", label: "Projects" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
-// RestoPulse Tablet is a static offline app (public/restopulse-tablet), so it gets a plain link, not a Next route.
-const TABLET = { href: "/restopulse-tablet/index.html", label: "Tablet App" };
+// "Offline Apps" menu: every app people download and run without internet. RestoPulse Tablet is a static app in
+// public/restopulse-tablet, so it is a plain link (not a Next route); the others have their own pages.
+const OFFLINE = [
+  { href: "/restopulse-tablet/index.html", label: "RestoPulse Tablet", sub: "Restaurant POS · Android tablet", logo: null, dot: "#ffc800", plain: true },
+  { href: "/pcmr", label: "PCMR", sub: "Construction material sale & rent", logo: "/pcmr/logo.png", dot: "#E0570B", plain: false },
+  { href: "/power-estate", label: "Power Estate", sub: "Property dealer app", logo: "/power-estate/logo.png", dot: "#C9A24E", plain: false },
+];
+const OfflineBadge = () => <span className="rounded bg-[#ffc800] px-1.5 py-px text-[10px] font-bold leading-4 text-[#0c0b09]">OFFLINE</span>;
 
 export function Navbar({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: boolean }) {
   const pathname = usePathname();
@@ -68,10 +74,28 @@ export function Navbar({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: bool
               </Link>
             </li>
           ))}
-          <li>
-            <a href={TABLET.href} className="relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-text-2 transition-colors hover:text-text">
-              {TABLET.label}<span className="rounded bg-[#ffc800] px-1.5 py-px text-[10px] font-bold leading-4 text-[#0c0b09]">OFFLINE</span>
-            </a>
+          {/* Offline Apps: opens on hover, and on keyboard focus */}
+          <li className="group relative">
+            <Link href="/apps" aria-haspopup="true" aria-current={isActive("/apps") || OFFLINE.some((o) => !o.plain && isActive(o.href)) ? "page" : undefined}
+              className="relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-text-2 transition-colors hover:text-text group-hover:text-text">
+              Offline Apps<OfflineBadge /><ChevronDown className="size-4 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180" aria-hidden="true" />
+            </Link>
+            <div className="invisible absolute left-1/2 top-full z-50 w-80 -translate-x-1/2 pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              <ul className="glass rounded-2xl p-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
+                {OFFLINE.map((o) => (
+                  <li key={o.href}>
+                    {o.plain ? (
+                      <a href={o.href} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/[0.06]"><OfflineIcon o={o} /><OfflineText o={o} /></a>
+                    ) : (
+                      <Link href={o.href} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/[0.06]"><OfflineIcon o={o} /><OfflineText o={o} /></Link>
+                    )}
+                  </li>
+                ))}
+                <li className="mt-1 border-t border-white/10 pt-1">
+                  <Link href="/apps" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-text-2 hover:bg-white/[0.06] hover:text-text">All apps &amp; downloads <span aria-hidden="true">→</span></Link>
+                </li>
+              </ul>
+            </div>
           </li>
         </ul>
         <div className="hidden items-center gap-2 lg:flex">
@@ -108,10 +132,14 @@ export function Navbar({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: bool
                   </Link>
                 </motion.li>
               ))}
-              <li>
-                <a href={TABLET.href} className="flex min-h-12 items-center gap-2 rounded-xl px-4 text-base font-medium text-text-2">
-                  {TABLET.label}<span className="rounded bg-[#ffc800] px-1.5 py-px text-[10px] font-bold leading-4 text-[#0c0b09]">OFFLINE</span>
-                </a>
+              <li className="mt-1 border-t border-white/10 pt-2">
+                <p className="flex items-center gap-2 px-4 pb-1 text-xs font-semibold tracking-wider text-muted">OFFLINE APPS <OfflineBadge /></p>
+                {OFFLINE.map((o) => (o.plain ? (
+                  <a key={o.href} href={o.href} className="flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium text-text-2"><OfflineIcon o={o} />{o.label}</a>
+                ) : (
+                  <Link key={o.href} href={o.href} className="flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium text-text-2"><OfflineIcon o={o} />{o.label}</Link>
+                )))}
+                <Link href="/apps" className="flex min-h-12 items-center rounded-xl px-4 text-base font-medium text-text-2">All apps &amp; downloads →</Link>
               </li>
             </ul>
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
@@ -123,4 +151,14 @@ export function Navbar({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: bool
       </AnimatePresence>
     </header>
   );
+}
+
+type OfflineApp = (typeof OFFLINE)[number];
+function OfflineIcon({ o }: { o: OfflineApp }) {
+  return o.logo
+    ? <Image src={o.logo} alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
+    : <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: o.dot }}><Tablet className="size-4.5 text-[#0c0b09]" aria-hidden="true" /></span>;
+}
+function OfflineText({ o }: { o: OfflineApp }) {
+  return <span className="min-w-0"><b className="block text-sm font-semibold text-text">{o.label}</b><span className="block text-xs text-text-2">{o.sub}</span></span>;
 }
