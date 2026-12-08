@@ -8,7 +8,7 @@ export function Footer({ settings, products }: { settings: SiteContent; products
   const year = new Date().getFullYear();
   const cols = [
     { title: "Software", links: [...products.slice(0, 5).map((p) => ({ href: `/software/${p.slug}`, label: p.name.replace(/^PowerPulse\s+/, "") })), { href: "/software", label: "All software →" }] },
-    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/projects", label: "Projects" }, { href: "/pricing", label: "Pricing" }, { href: "/contact", label: "Contact" }] },
+    { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/projects", label: "Projects" }, { href: "/pricing", label: "Pricing" }, { href: "/contact", label: "Contact" }, { href: "/privacy", label: "Privacy" }] },
     { title: "Get in touch", links: [{ href: "/contact?type=SALES", label: "Sales" }, { href: "/contact?type=PARTNERSHIP", label: "Partnerships" }, { href: "/contact?type=SUPPORT", label: "Support" }, { href: `mailto:${settings.contact.email}`, label: settings.contact.email }] },
   ];
   return (
