@@ -5,21 +5,21 @@
    text 21:1 · text-2 9.7:1 · muted 5.3:1 · blue 5.0:1.
    White on #3478FF is only 3.98:1, so filled buttons use navy text. */
 @theme {
-  /* Power Pulse brand: premium dark blue + white + orange accent.
-     Text on bg: white 18:1 · text-2 9:1 · muted 5:1. Filled orange buttons use navy text (8:1). */
-  --color-bg: #061029;
-  --color-bg-2: #081536;
-  --color-surface: #0c1c44;
-  --color-surface-2: #12255a;
-  --color-navy: #061029;
-  --color-blue: #2f6bff;
+  /* Power Pulse brand: dark blue #0A1128 + royal blue #2563EB + orange gradient #FF6B00 → #FF9A3D.
+     On bg: white 18.6:1 · text-2 10:1 · muted 5.4:1. Orange fills carry navy text (6.4:1). */
+  --color-bg: #0a1128;
+  --color-bg-2: #0d1633;
+  --color-surface: #111c3f;
+  --color-surface-2: #17255a;
+  --color-navy: #0a1128;
+  --color-blue: #2563eb;
   --color-cyan: #ff8a2b;
-  --color-royal: #4f7dff;
-  --color-orange: #ff7a1a;
-  --color-orange-2: #ff9244;
+  --color-royal: #3b82f6;
+  --color-orange: #ff6b00;
+  --color-orange-2: #ff9a3d;
   --color-text: #ffffff;
-  --color-text-2: #b7c3dd;
-  --color-muted: #8291b3;
+  --color-text-2: #bac6e0;
+  --color-muted: #8794b8;
   --color-glass: rgb(255 255 255 / 0.06);
   --color-glass-border: rgb(255 255 255 / 0.12);
   --color-success: #34d399;
@@ -27,7 +27,7 @@
   --color-danger: #f87171;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -35,6 +35,35 @@
   --animate-pulse-ring: pulse-ring 3.2s var(--ease-out-expo) infinite;
   --animate-float: float 7s ease-in-out infinite;
   --animate-shimmer: shimmer 8s linear infinite;
+  --animate-float-slow: float-slow 6s ease-in-out infinite;
+  --animate-spin-slow: pp-spin 14s linear infinite;
+  --animate-badge: badge-bounce 2.2s ease-in-out infinite;
+  --animate-glow: glow-pulse 2.8s ease-in-out infinite;
+  --animate-orb: orb-drift 18s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
+}
+@keyframes badge-bounce {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-5px); }
+  60% { transform: translateY(0); }
+  70% { transform: translateY(-2px); }
+}
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 10px 30px -10px rgb(255 107 0 / 0.55), 0 0 0 0 rgb(255 107 0 / 0.35); }
+  50% { box-shadow: 0 14px 40px -8px rgb(255 107 0 / 0.75), 0 0 0 6px rgb(255 107 0 / 0); }
+}
+@keyframes orb-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(40px, -30px, 0) scale(1.08); }
+  66% { transform: translate3d(-30px, 25px, 0) scale(0.95); }
+}
+@keyframes travel {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
 }
 
 @keyframes pulse-ring {
@@ -104,7 +133,7 @@ p { text-wrap: pretty; }
 }
 
 @utility text-gradient {
-  background: linear-gradient(100deg, #ffffff 0%, #ffd2ad 40%, #ff7a1a 100%);
+  background: linear-gradient(100deg, #ff6b00 0%, #ff9a3d 100%);
   background-size: 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -112,7 +141,15 @@ p { text-wrap: pretty; }
 }
 
 @utility bg-brand-gradient {
-  background: linear-gradient(110deg, #ff9244 0%, #ff7a1a 55%, #f2600c 100%);
+  background: linear-gradient(110deg, #ff6b00 0%, #ff9a3d 100%);
+}
+
+/* Orange gradient call-to-action with a soft glow pulse. */
+@utility btn-orange {
+  background: linear-gradient(110deg, #ff6b00 0%, #ff9a3d 100%);
+  color: #0a1128;
+  animation: var(--animate-glow);
+  &:hover { filter: brightness(1.06); }
 }
 
 @utility grid-lines {
@@ -136,7 +173,7 @@ p { text-wrap: pretty; }
 }
 
 /* Elements revealed by GSAP start hidden only when JS + motion are available. */
-.js [data-reveal] { opacity: 0; transform: translateY(28px); }
+.js [data-reveal] { opacity: 0; transform: translateY(28px) scale(0.95); }
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after {
@@ -162,9 +199,27 @@ p { text-wrap: pretty; }
   font-size: 0.95rem;
   transition: border-color 150ms, box-shadow 150ms;
 }
-.field:focus { outline: none; border-color: var(--color-cyan); box-shadow: 0 0 0 3px rgb(255 122 26 / 0.25); }
+.field:focus { outline: none; border-color: var(--color-cyan); box-shadow: 0 0 0 3px rgb(255 107 0 / 0.25); }
 .field::placeholder { color: var(--color-muted); }
 select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #aab5cc 50%), linear-gradient(135deg, #aab5cc 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2rem; }
 .label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--color-text-2); margin-bottom: 0.4rem; }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Hero headline: words rise in one by one on first paint (pure CSS, no JS wait). */
+@keyframes word-in { from { opacity: 0; transform: translateY(0.45em); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.word-in { display: inline-block; animation: word-in 0.6s var(--ease-out-expo) both; }
+
+/* FAQ accordion: smooth open where the browser supports it. */
+:root { interpolate-size: allow-keywords; }
+details.faq::details-content { block-size: 0; overflow: hidden; transition: block-size 0.35s var(--ease-out-expo), content-visibility 0.35s allow-discrete; }
+details.faq[open]::details-content { block-size: auto; }
+
+/* Moving dot along the How It Works line */
+@keyframes dot-x { from { left: 0%; } to { left: 100%; } }
+@keyframes dot-y { from { top: 0%; } to { top: 100%; } }
+
+/* Horizontal swipe rail on mobile */
+.rail { scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+@keyframes pp-spin { from { transform: rotateX(68deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateZ(360deg); } }

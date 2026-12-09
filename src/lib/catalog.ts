@@ -57,7 +57,7 @@ export const SOFTWARES: Software[] = [
     tagline: "Show Property. Book Visit. Close Deal.",
     benefit: "Listings, clients, visits and payments for property dealers in one app.",
     intro: "Power Estate is property dealer software made for Pakistani estate agents. Keep every house, plot, flat and shop with photos, match buyers and tenants, book visits and record token money, so no deal slips through the cracks.",
-    keyword: "property software in Pakistan", icon: "building", color: "#C9A24E", logo: "/power-estate/logo.png", appPage: "/power-estate",
+    keyword: "property software in Pakistan", icon: "building", color: "#C9A24E", logo: "/images/power-estate-property-dealer-software-pakistan.webp", appPage: "/power-estate",
     seoTitle: "Property Dealer Software in Pakistan | Power Estate by Power Pulse",
     seoDescription: "Best property dealer software in Pakistan. Manage listings, visits, clients and payments in one app. Offline + Online. Get 7 days free demo on WhatsApp 0319 4893966.",
     features: [
@@ -81,7 +81,7 @@ export const SOFTWARES: Software[] = [
     tagline: "Material, Rent & Khata - All in One.",
     benefit: "Bajri, cement, steel, trucks, rental equipment and site-wise khata.",
     intro: "PCMR (Power Construction Material & Rent) is construction software for material suppliers and equipment rental businesses in Pakistan. Record every truck of bajri, bag of cement and ton of steel, track rented equipment and recover payments site by site.",
-    keyword: "construction software in Pakistan", icon: "hardhat", color: "#E0570B", logo: "/pcmr/logo.png", appPage: "/pcmr",
+    keyword: "construction software in Pakistan", icon: "hardhat", color: "#E0570B", logo: "/images/pcmr-construction-material-software-pakistan.webp", appPage: "/pcmr",
     seoTitle: "Construction Material Software in Pakistan | PCMR by Power Pulse",
     seoDescription: "Best construction material and rent software in Pakistan. Track material, trucks, rent and payments. Offline + Online licensed software.",
     features: [
@@ -174,7 +174,7 @@ export const SOFTWARES: Software[] = [
     tagline: "Token, Patient & Prescription - Smooth Clinic.",
     benefit: "Tokens, patient records, appointments and prescriptions for clinics.",
     intro: "Clinic Pulse is clinic management software for doctors and clinics in Pakistan. Give tokens in order, keep every patient's history, book appointments and print a clean prescription (parchi), so the clinic runs smoothly from the first patient to the last.",
-    keyword: "clinic software in Pakistan", icon: "stethoscope", color: "#14B8C4", logo: "/downloads/clinic-pulse-icon.png", appPage: "/clinic-pulse",
+    keyword: "clinic software in Pakistan", icon: "stethoscope", color: "#14B8C4", logo: "/images/clinic-pulse-clinic-management-software-pakistan.webp", appPage: "/clinic-pulse",
     seoTitle: "Clinic Management Software in Pakistan | Clinic Pulse by Power Pulse",
     seoDescription: "Best clinic management software in Pakistan for doctors. Token, patient record and appointments in one app.",
     features: [

@@ -27,11 +27,13 @@ export const licenseLink = (product?: string, plan?: string, mode?: string) =>
 
 export const NAV = [
   { href: "/", label: "Home" },
-  { href: "/software", label: "Softwares", mega: true },
+  { href: "/softwares", label: "Softwares", mega: true },
   { href: "/pricing", label: "Pricing" },
   { href: "/why-us", label: "Why Us" },
   { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
 export const CITIES = ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Hyderabad", "Peshawar", "Quetta"];
+export const CITIES_ALL = [...CITIES, "Bahawalpur", "Sialkot", "Gujranwala", "DHA Lahore", "Bahria Town", "Johar Town", "Gulberg"];

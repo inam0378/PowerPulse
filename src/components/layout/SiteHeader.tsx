@@ -49,52 +49,49 @@ export function SiteHeader() {
                   aria-current={active(l.href) ? "page" : undefined}
                   onMouseEnter={() => setSoftOpen(true)}
                   onFocus={() => setSoftOpen(true)}
-                  className={clsx("inline-flex items-center gap-1 rounded-full px-4 py-2 text-[0.95rem] font-medium transition-colors", active(l.href) ? "text-white" : "text-text-2 hover:text-white")}
+                  className={clsx("inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors", active(l.href) ? "text-white" : "text-text-2 hover:text-white")}
                 >
                   {l.label}
                   <ChevronDown className={clsx("size-4 transition-transform", softOpen && "rotate-180")} aria-hidden="true" />
                 </Link>
-                {/* Mega menu */}
-                <div
-                  onMouseEnter={() => setSoftOpen(true)}
-                  className={clsx("absolute inset-x-0 top-full pt-0 transition-all duration-150", softOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0")}
-                >
-                  <div className="container-pp">
-                    <div className="mx-auto grid max-w-5xl gap-6 rounded-2xl border border-white/10 bg-white p-6 text-navy shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] md:grid-cols-[1fr_15rem]">
-                      <ul className="grid gap-1 sm:grid-cols-2">
-                        {SOFTWARES.map((s) => (
-                          <li key={s.slug}>
-                            <Link href={`/software/${s.slug}`} onClick={() => setSoftOpen(false)} className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-slate-100">
-                              <ProductMark s={s} size="sm" />
-                              <span className="min-w-0">
-                                <span className="block text-[0.95rem] font-semibold">{s.name}</span>
-                                <span className="block truncate text-sm text-slate-500">{s.forWho}</span>
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="flex flex-col justify-between rounded-xl bg-navy p-5 text-white">
-                        <div>
-                          <p className="font-display text-lg font-semibold">7 Days Free Demo</p>
-                          <p className="mt-2 text-sm text-text-2">Try any software with your own business name before you buy.</p>
-                        </div>
-                        <div className="mt-5 space-y-2">
-                          <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-orange px-4 text-sm font-semibold text-navy hover:bg-orange-2">
-                            <WhatsAppIcon className="size-4" />Get Free Demo
-                          </a>
-                          <Link href="/software" onClick={() => setSoftOpen(false)} className="flex min-h-10 items-center justify-center gap-1 text-sm font-medium text-text-2 hover:text-white">
-                            All softwares <ArrowRight className="size-4" aria-hidden="true" />
+                {/* Mega menu: 800px glass panel that flips down in 3D */}
+                <div onMouseEnter={() => setSoftOpen(true)} className={clsx("absolute inset-x-0 top-full flex justify-center pt-2 [perspective:1200px]", softOpen ? "visible" : "invisible")}>
+                  <div
+                    className={clsx(
+                      "w-[800px] max-w-[calc(100vw-2rem)] origin-top rounded-3xl border border-white/15 bg-[#0d1633]/90 p-5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.75)] backdrop-blur-2xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      softOpen ? "[transform:rotateX(0deg)] opacity-100" : "[transform:rotateX(-22deg)_translateY(-8px)] opacity-0",
+                    )}
+                  >
+                    <ul className="grid grid-cols-2 gap-1.5">
+                      {SOFTWARES.map((s) => (
+                        <li key={s.slug}>
+                          <Link href={`/softwares/${s.slug}`} onClick={() => setSoftOpen(false)} className="group/item flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-white/[0.07]">
+                            <ProductMark s={s} size="sm" className="transition-transform duration-300 group-hover/item:scale-110" />
+                            <span className="min-w-0">
+                              <span className="block text-[0.95rem] font-semibold text-white">{s.name} <span className="font-normal text-text-2">· {s.forWho.replace(/^For /, "")}</span></span>
+                              <span className="block truncate text-sm text-orange-2">{s.tagline}</span>
+                            </span>
                           </Link>
-                        </div>
-                      </div>
+                        </li>
+                      ))}
+                      <li>
+                        <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="btn-orange flex h-full min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold">
+                          <WhatsAppIcon className="size-4" />Get 7 Days Free Demo
+                        </a>
+                      </li>
+                    </ul>
+                    <div className="mt-3 flex items-center justify-between border-t border-white/10 px-2 pt-3 text-sm">
+                      <span className="text-text-2">Offline + Online · 100% Licensed · Made in Pakistan</span>
+                      <Link href="/softwares" onClick={() => setSoftOpen(false)} className="inline-flex items-center gap-1 font-medium text-white hover:text-orange-2">
+                        All softwares <ArrowRight className="size-4" aria-hidden="true" />
+                      </Link>
                     </div>
                   </div>
                 </div>
               </li>
             ) : (
               <li key={l.href}>
-                <Link href={l.href} aria-current={active(l.href) ? "page" : undefined} className={clsx("rounded-full px-4 py-2 text-[0.95rem] font-medium transition-colors", active(l.href) ? "text-white" : "text-text-2 hover:text-white")}>
+                <Link href={l.href} aria-current={active(l.href) ? "page" : undefined} className={clsx("rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors", active(l.href) ? "text-white" : "text-text-2 hover:text-white")}>
                   {l.label}
                 </Link>
               </li>
@@ -102,7 +99,7 @@ export function SiteHeader() {
           )}
         </ul>
 
-        <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="hidden min-h-11 items-center gap-2 rounded-full bg-orange px-5 text-sm font-semibold text-navy transition-colors hover:bg-orange-2 lg:inline-flex">
+        <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="btn-orange hidden min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold lg:inline-flex">
           <WhatsAppIcon className="size-4" />Free Demo
         </a>
 
@@ -124,13 +121,13 @@ export function SiteHeader() {
                     <ul className="mb-2 space-y-1 pl-2">
                       {SOFTWARES.map((s) => (
                         <li key={s.slug}>
-                          <Link href={`/software/${s.slug}`} className="flex min-h-13 items-center gap-3 rounded-xl px-3 hover:bg-white/5">
+                          <Link href={`/softwares/${s.slug}`} className="flex min-h-13 items-center gap-3 rounded-xl px-3 hover:bg-white/5">
                             <ProductMark s={s} size="sm" />
                             <span><span className="block font-semibold text-white">{s.name}</span><span className="block text-sm text-text-2">{s.forWho}</span></span>
                           </Link>
                         </li>
                       ))}
-                      <li><Link href="/software" className="flex min-h-12 items-center px-3 text-sm font-medium text-orange">View all softwares →</Link></li>
+                      <li><Link href="/softwares" className="flex min-h-12 items-center px-3 text-sm font-medium text-orange">View all softwares →</Link></li>
                     </ul>
                   )}
                 </li>
@@ -140,10 +137,9 @@ export function SiteHeader() {
                 </li>
               ),
             )}
-            <li className="mt-1"><Link href="/about" className="flex min-h-13 items-center rounded-xl px-3 text-base font-medium text-text-2">About Us</Link></li>
           </ul>
           <div className="container-pp pb-8">
-            <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="flex min-h-13 items-center justify-center gap-2 rounded-full bg-orange font-semibold text-navy">
+            <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="btn-orange flex min-h-13 items-center justify-center gap-2 rounded-full font-semibold">
               <WhatsAppIcon />Get 7 Days Free Demo
             </a>
           </div>

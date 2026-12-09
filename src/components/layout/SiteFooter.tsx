@@ -7,7 +7,7 @@ import { WhatsAppIcon } from "../pp/WhatsApp";
 
 const QUICK = [
   { href: "/", label: "Home" },
-  { href: "/software", label: "All Softwares" },
+  { href: "/softwares", label: "All Softwares" },
   { href: "/pricing", label: "Pricing" },
   { href: "/why-us", label: "Offline vs Online & License" },
   { href: "/about", label: "About Us" },
@@ -38,7 +38,7 @@ export function SiteFooter() {
         <div>
           <h2 className="text-sm font-semibold tracking-wide text-white uppercase">All 7 Softwares</h2>
           <ul className="mt-4 space-y-1">
-            {SOFTWARES.map((s) => <li key={s.slug}><Link href={`/software/${s.slug}`} className="inline-block py-1 text-sm text-text-2 hover:text-white">{s.name}</Link></li>)}
+            {SOFTWARES.map((s) => <li key={s.slug}><Link href={`/softwares/${s.slug}`} className="inline-block py-1 text-sm text-text-2 hover:text-white">{s.name}</Link></li>)}
           </ul>
         </div>
         <div>
@@ -54,13 +54,13 @@ export function SiteFooter() {
       {/* SEO text */}
       <div className="border-t border-white/10">
         <div className="container-pp py-10">
-          <h2 className="font-display text-base font-semibold text-white">Power Pulse: Business Software in Pakistan</h2>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted">
+          <h2 className="font-display text-base font-semibold text-white">Power Pulse: Best Business Software in Pakistan</h2>
+          <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted lg:grid-cols-2 lg:gap-8">
             <p>
-              Power Pulse is a Pakistani software group that builds simple, licensed and affordable business software in Pakistan for every kind of business. Our seven softwares cover the trades that keep the country running: Power Estate is property software in Pakistan for estate agents and property dealers, PCMR is construction software in Pakistan for material suppliers and equipment rental, Power Vyapar is khata software in Pakistan for shopkeepers, Doodh Pulse is dairy software in Pakistan for milk shops and dairy farms, Resto Pulse is restaurant software in Pakistan for restaurants and cafes, Clinic Pulse is clinic software in Pakistan for doctors, and Cut Pulse is salon software for barbers and beauty parlors.
+              Power Pulse is a Pakistani software group based in Lahore that builds simple, licensed and affordable business software in Pakistan for every kind of business. Our seven products cover the trades that keep the country running: Power Estate is <Link href="/softwares/power-estate" className="underline-offset-2 hover:text-white hover:underline">property dealer software in Pakistan</Link> for estate agents, PCMR is <Link href="/softwares/pcmr" className="underline-offset-2 hover:text-white hover:underline">construction material software in Pakistan</Link> for material suppliers and equipment rental, Power Vyapar is <Link href="/softwares/power-vyapar" className="underline-offset-2 hover:text-white hover:underline">khata book software in Pakistan</Link> for shopkeepers, Doodh Pulse is <Link href="/softwares/doodh-pulse" className="underline-offset-2 hover:text-white hover:underline">dairy software in Pakistan</Link> for milk shops and dairy farms, Resto Pulse is <Link href="/softwares/resto-pulse" className="underline-offset-2 hover:text-white hover:underline">restaurant management software in Pakistan</Link>, Clinic Pulse is <Link href="/softwares/clinic-pulse" className="underline-offset-2 hover:text-white hover:underline">clinic management software in Pakistan</Link> for doctors, and Cut Pulse is <Link href="/softwares/cut-pulse" className="underline-offset-2 hover:text-white hover:underline">salon management software in Pakistan</Link> for barbers and beauty parlors.
             </p>
             <p>
-              Every Power Pulse software is available Offline, with a one-time payment that works without internet, or Online, with a small monthly fee and access from anywhere. All packages include a genuine license, setup with your business name and WhatsApp support in Urdu and English. We serve businesses in Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, Hyderabad, Peshawar, Quetta and every city across Pakistan. Get a 7 days free demo on WhatsApp at 0319 4893966.
+              Every Power Pulse software is available as offline software in Pakistan, with a one-time payment that works without internet, or Online, with a small monthly fee, cloud backup and access from anywhere. All packages include a genuine license, setup with your business name and WhatsApp support in Urdu and English, with no hidden charges. We serve businesses in Lahore, including DHA Lahore, Bahria Town, Johar Town and Gulberg, and in Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, Hyderabad, Peshawar, Quetta, Bahawalpur, Sialkot, Gujranwala and every city across Pakistan. Whether you run a small doodh shop, a busy restaurant, a clinic or a property office, Power Pulse gives you licensed software built for local business. Our team sets up each demo with your own business name, helps you move existing records from paper registers or old software, and stays on WhatsApp after you go live, which is why owners from single shops to multi-branch businesses choose Power Pulse as their software company in Pakistan. Get a 7 days free demo on WhatsApp at 0319 4893966, or email info@powerpulse.pk.
             </p>
           </div>
         </div>
@@ -69,7 +69,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="container-pp flex flex-col gap-2 py-6 pr-20 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Power Pulse. All Rights Reserved. Licensed Software.</p>
-          <p>powerpulse.pk</p>
+          <p>Power Pulse · Lahore, Pakistan · 0319 4893966 · powerpulse.pk</p>
         </div>
       </div>
     </footer>

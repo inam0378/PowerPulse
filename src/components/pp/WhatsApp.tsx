@@ -20,7 +20,7 @@ export function WaButton({ href, children, variant = "primary", size = "md", cla
       className={clsx(
         "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,box-shadow,border-color] duration-200 active:scale-[0.97]",
         size === "lg" ? "min-h-13 px-7 text-base" : "min-h-11 px-5 text-[0.95rem]",
-        variant === "primary" && "bg-orange text-navy shadow-[0_10px_30px_-10px_rgba(255,122,26,0.7)] hover:bg-orange-2",
+        variant === "primary" && "btn-orange",
         variant === "whatsapp" && "bg-[#25D366] text-[#062814] hover:bg-[#2ee073]",
         variant === "outline" && "border border-white/20 text-white hover:border-white/50 hover:bg-white/5",
         className,

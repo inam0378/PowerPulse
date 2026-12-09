@@ -11,7 +11,7 @@ import { ButtonLink } from "../ui/Button";
 import { Magnetic } from "../ui/Magnetic";
 
 const links = [
-  { href: "/software", label: "Software" },
+  { href: "/softwares", label: "Software" },
   { href: "/projects", label: "Projects" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },

@@ -21,14 +21,14 @@ export function ScrollReveal() {
       (ctx) => {
         const els = gsap.utils.toArray<HTMLElement>("[data-reveal]");
         if (ctx.conditions?.reduce) {
-          gsap.set(els, { opacity: 1, y: 0 });
+          gsap.set(els, { opacity: 1, y: 0, scale: 1 });
           return;
         }
         ScrollTrigger.batch(els, {
           start: "top 88%",
           once: true,
           onEnter: (batch) =>
-            gsap.to(batch, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.08, overwrite: true }),
+            gsap.to(batch, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "expo.out", stagger: 0.08, overwrite: true }),
         });
         gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
           const speed = Number(el.dataset.parallax) || 0.15;

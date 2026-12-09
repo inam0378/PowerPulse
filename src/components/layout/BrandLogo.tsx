@@ -3,8 +3,8 @@ import Link from "next/link";
 export function BrandMark({ className = "size-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#0C1C44" stroke="#FF7A1A" strokeWidth="1.5" />
-      <path d="M5 17h5l2.5-6 4 11 3-8 1.8 3H27" fill="none" stroke="#FF7A1A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="#111C3F" stroke="#FF6B00" strokeWidth="1.5" />
+      <path d="M5 17h5l2.5-6 4 11 3-8 1.8 3H27" fill="none" stroke="#FF6B00" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

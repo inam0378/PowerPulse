@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Check, Cloud, KeyRound, TriangleAlert, WifiOff, Store, Building2, Crown } from "lucide-react";
-import { licenseLink, wa } from "@/lib/site";
+import { licenseLink, wa, demoLink } from "@/lib/site";
 import { WaButton } from "@/components/pp/WhatsApp";
-import { CtaBand, OFFLINE_POINTS, ONLINE_POINTS, OfflineOnlineTable, SectionHead } from "@/components/pp/blocks";
+import { CtaBand, OFFLINE_POINTS, ONLINE_POINTS, OfflineOnlineTable, SectionHead, Backdrop, Breadcrumbs } from "@/components/pp/blocks";
 
 export const metadata: Metadata = {
-  title: { absolute: "Offline vs Online Software & License System | Power Pulse" },
-  description: "Offline software with one-time payment, or Online with monthly fee and access anywhere. Single, Business and Premium licenses explained. Power Pulse Pakistan.",
+  title: { absolute: "Offline vs Online Software in Pakistan & Licenses | Power Pulse" },
+  description: "Offline software in Pakistan with one-time payment, or Online with monthly fee and access anywhere. Single, Business and Premium licenses. WhatsApp 0319 4893966.",
   alternates: { canonical: "/why-us" },
 };
 
@@ -19,9 +19,12 @@ const LICENSES = [
 export default function WhyUsPage() {
   return (
     <>
-      <section className="pt-28 pb-16 sm:pt-36">
+      <section className="relative isolate overflow-hidden pt-28 pb-16 sm:pt-36">
+        <Backdrop />
         <div className="container-pp">
-          <SectionHead as="h1" eyebrow="Why Us" title="Offline vs Online Software & License System" sub="Every Power Pulse software comes in two versions. Here is how they differ, and how our licenses work." />
+          <Breadcrumbs items={[{ name: "Offline vs Online + License", href: "/why-us" }]} />
+          <SectionHead as="h1" eyebrow="Why Us" title="Offline vs Online Software in Pakistan & License System" sub="Every Power Pulse software comes in two versions. Here is how they differ, and how our licenses work." />
+          <div className="mt-8 flex justify-center"><WaButton href={demoLink()} size="lg">Get 7 Days Free Demo on WhatsApp</WaButton></div>
         </div>
       </section>
 
@@ -66,7 +69,7 @@ export default function WhyUsPage() {
             <TriangleAlert className="mt-0.5 size-6 shrink-0 text-warning" aria-hidden="true" />
             <div>
               <h3 className="font-semibold text-white">Important Note</h3>
-              <p className="mt-1 text-text-2">Software is licensed. You cannot resell or share license. For license activation, contact on WhatsApp.</p>
+              <p className="mt-1 text-text-2">Software is licensed. You cannot resell or share license. For activation, contact on WhatsApp.</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <WaButton href={wa("Assalam-o-Alaikum Power Pulse, I need help with license activation.")} variant="whatsapp"><KeyRound className="size-4" aria-hidden="true" />License Activation</WaButton>
                 <WaButton href={licenseLink()} variant="outline">Buy a License</WaButton>
