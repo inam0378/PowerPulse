@@ -1,215 +1,176 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Target } from "lucide-react";
-import { ProductCanvas } from "@/components/three/SceneGate";
-import { PricingTable } from "@/components/sections/PricingTable";
-import { FaqList } from "@/components/sections/FaqList";
-import { InquiryForm } from "@/components/sections/InquiryForm";
-import { ProductCard } from "@/components/sections/ProductCard";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { ButtonLink } from "@/components/ui/Button";
-import { Magnetic } from "@/components/ui/Magnetic";
-import { Icon } from "@/components/ui/Icon";
-import { StatusBadge } from "@/components/ui/Badge";
-import { ProductVisual } from "@/components/ui/ProductVisual";
-import { getProductBySlug, getPublicProducts } from "@/lib/data";
-import { asFeatures, asStringArray } from "@/lib/format";
-import { toPricingPlan } from "@/lib/plans";
+import { ArrowRight, Check, Download } from "lucide-react";
+import { SOFTWARES, softwareBySlug, formatPKR } from "@/lib/catalog";
+import { SITE, demoLink } from "@/lib/site";
+import { ProductMark } from "@/components/pp/ProductMark";
+import { PPIcon } from "@/components/pp/icons";
+import { WaButton } from "@/components/pp/WhatsApp";
+import { PricingTables } from "@/components/pp/PricingTables";
+import { CtaBand, FaqList, JsonLd, OfflineOnlineTable, SectionHead, faqSchema } from "@/components/pp/blocks";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return SOFTWARES.map((s) => ({ slug: s.slug }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProductBySlug((await params).slug);
-  if (!product) notFound();
+  const s = softwareBySlug((await params).slug);
+  if (!s) return {};
   return {
-    title: product.name,
-    description: product.shortDescription,
-    alternates: { canonical: `/software/${product.slug}` },
-    openGraph: { title: product.name, description: product.shortDescription, images: product.heroImageUrl ? [product.heroImageUrl] : undefined },
+    title: { absolute: s.seoTitle },
+    description: s.seoDescription,
+    keywords: [s.keyword, `${s.name} software`, "business software in Pakistan", "Power Pulse"],
+    alternates: { canonical: `/software/${s.slug}` },
+    openGraph: { type: "website", title: s.seoTitle, description: s.seoDescription, url: `/software/${s.slug}`, images: ["/opengraph-image"] },
   };
 }
 
-export default async function ProductPage({ params }: Props) {
-  const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product) notFound();
+export default async function SoftwarePage({ params }: Props) {
+  const s = softwareBySlug((await params).slug);
+  if (!s) notFound();
 
-  const features = asFeatures(product.features);
-  const benefits = asStringArray(product.benefits);
-  const audience = asStringArray(product.audience);
-  const screenshots = asStringArray(product.screenshots);
-  const available = product.status === "PUBLISHED";
-  const related = (await getPublicProducts()).filter((p) => p.id !== product.id && p.category?.slug === product.category?.slug).slice(0, 3);
-  const others = related.length ? related : (await getPublicProducts()).filter((p) => p.id !== product.id).slice(0, 3);
-  const accent = product.accentColor;
-
-  const jsonLd = {
+  const prices = Object.values(s.prices).flat();
+  const appSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: product.name,
-    description: product.shortDescription,
+    name: s.name,
+    description: s.seoDescription,
     applicationCategory: "BusinessApplication",
-    operatingSystem: "Web",
-    ...(product.plans.some((p) => p.monthlyCents != null) && {
-      offers: product.plans.filter((p) => p.monthlyCents != null).map((p) => ({ "@type": "Offer", name: p.name, price: (p.monthlyCents! / 100).toFixed(2), priceCurrency: p.currency })),
-    }),
+    operatingSystem: "Android, Windows, Web",
+    url: `${SITE.url}/software/${s.slug}`,
+    ...(s.logo ? { image: `${SITE.url}${s.logo}` } : {}),
+    featureList: s.features.map((f) => f.title).join(", "),
+    publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "PKR",
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offerCount: 6,
+      availability: "https://schema.org/InStock",
+    },
   };
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={appSchema} />
+      <JsonLd data={faqSchema(s.faqs)} />
 
       {/* Hero */}
-      <section className="noise relative isolate overflow-hidden pt-28 pb-16 sm:pt-32">
-        <div aria-hidden="true" className="absolute inset-0 -z-20" style={{ background: `radial-gradient(ellipse 70% 60% at 75% 40%, ${accent}33, transparent 60%), radial-gradient(ellipse 50% 50% at 0% 100%, #625BFF22, transparent 60%)` }} />
-        <div aria-hidden="true" className="grid-lines absolute inset-0 -z-20" />
+      <section className="relative overflow-hidden pt-28 pb-14 sm:pt-36 sm:pb-20">
+        <div aria-hidden="true" className="absolute -top-40 left-1/3 -z-10 h-[460px] w-[760px] rounded-full blur-[120px]" style={{ background: `${s.color}40` }} />
         <div className="container-pp">
-          <Link href="/software" className="inline-flex min-h-10 items-center gap-2 text-sm text-text-2 hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" /> All software</Link>
-          <div className="mt-6 grid items-center gap-10 lg:grid-cols-2">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-text-2">
+            <Link href="/" className="hover:text-white">Home</Link> <span aria-hidden="true">/</span>{" "}
+            <Link href="/software" className="hover:text-white">Softwares</Link> <span aria-hidden="true">/</span>{" "}
+            <span className="text-white">{s.name}</span>
+          </nav>
+          <div className="grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="grid size-14 place-items-center rounded-2xl ring-1 ring-white/10" style={{ background: `${accent}22`, color: accent }}>
-                  {product.logoUrl ? <Image src={product.logoUrl} alt={`${product.name} logo`} width={36} height={36} /> : <Icon name={product.icon} className="size-7" />}
-                </span>
-                <StatusBadge status={product.status} />
-                {product.category && <Link href={`/software?category=${product.category.slug}`} className="text-sm text-text-2 hover:text-text">{product.category.name}</Link>}
+              <div className="flex items-center gap-4">
+                <ProductMark s={s} size="lg" />
+                <p className="text-sm font-semibold tracking-wider text-orange uppercase">{s.forWho}</p>
               </div>
-              <h1 className="mt-6 font-display text-4xl font-semibold sm:text-5xl lg:text-6xl">{product.name}</h1>
-              {product.tagline && <p className="mt-4 text-xl font-medium" style={{ color: accent }}>{product.tagline}</p>}
-              <p className="mt-5 max-w-xl text-lg text-text-2">{product.shortDescription}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Magnetic>
-                  <ButtonLink href={available ? "#pricing" : "#demo"} size="lg">
-                    {available ? "Get started" : "Join the waitlist"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-                  </ButtonLink>
-                </Magnetic>
-                <ButtonLink href="#demo" variant="secondary" size="lg">Request a demo</ButtonLink>
+              <h1 className="mt-6 font-display text-4xl font-bold text-white sm:text-5xl">{s.name}</h1>
+              <p className="mt-3 font-display text-2xl font-semibold text-orange sm:text-3xl">{s.tagline}</p>
+              <p className="mt-5 max-w-2xl text-lg text-text-2">{s.intro}</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <WaButton href={demoLink(s.name)} size="lg">Get Free Demo</WaButton>
+                <a href="#pricing" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-white/20 px-7 font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/5">
+                  View Pricing <ArrowRight className="size-5" aria-hidden="true" />
+                </a>
               </div>
-              {!available && <p className="mt-4 text-sm text-warning">This product is not yet available for subscription. Request a demo or join the waitlist.</p>}
-            </div>
-            <div className="relative h-[340px] sm:h-[420px]">
-              <ProductCanvas shape={product.visualShape} color={accent} />
-              <p className="absolute bottom-0 w-full text-center text-xs text-muted">Drag to rotate</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Overview + preview */}
-      <section className="container-pp py-20">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div>
-            <SectionHeading align="left" eyebrow="Overview" title={`What ${product.name.replace(/^PowerPulse\s+/, "")} does`} />
-            <p className="mt-6 text-lg whitespace-pre-line text-text-2" data-reveal>{product.overview || product.shortDescription}</p>
-          </div>
-          <div data-reveal className="[perspective:1400px]">
-            <div className="transition-transform duration-700 [transform:rotateY(-10deg)_rotateX(4deg)] hover:[transform:rotateY(0)_rotateX(0)]">
-              {product.heroImageUrl ? (
-                <Image src={product.heroImageUrl} alt={`${product.name} screenshot`} width={1200} height={750} className="rounded-xl border border-white/10" />
-              ) : (
-                <ProductVisual accent={accent} icon={product.icon} name={product.name} className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]" />
+              {s.appPage && (
+                <Link href={s.appPage} className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-text-2 hover:text-white">
+                  <Download className="size-4" aria-hidden="true" />Already have a license? Download the {s.name} app
+                </Link>
               )}
+            </div>
+            <div className="rounded-3xl border border-white/10 bg-surface/60 p-6 sm:p-8">
+              <p className="text-sm font-semibold text-text-2">Starting from</p>
+              <p className="mt-1 font-display text-4xl font-bold text-white">{formatPKR(s.prices.starter[0])}</p>
+              <p className="text-text-2">one time (Offline) · or {formatPKR(s.prices.starter[1])} / month (Online)</p>
+              <ul className="mt-6 space-y-2.5">
+                {["7 days free demo with your name", "Offline + Online versions", "100% licensed software", "WhatsApp support in Urdu + English"].map((t) => (
+                  <li key={t} className="flex gap-2.5 text-white"><Check className="mt-0.5 size-5 shrink-0 text-[#34d399]" aria-hidden="true" />{t}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
       {/* Features */}
-      {features.length > 0 && (
-        <section className="container-pp py-20">
-          <SectionHeading eyebrow="Features" title="Everything you need, nothing you don't" />
+      <section className="bg-white py-20 text-navy sm:py-24">
+        <div className="container-pp">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-semibold tracking-wider text-orange uppercase">Key Features</p>
+            <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">Everything your business needs in {s.name}</h2>
+          </div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => (
-              <div key={f.title} data-reveal className="glass group rounded-[1.25rem] p-6 transition-colors hover:border-white/25">
-                <span className="grid size-10 place-items-center rounded-xl font-display text-sm font-semibold" style={{ background: `${accent}1f`, color: accent }}>{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-5 font-display text-lg font-semibold">{f.title}</h3>
-                {f.description && <p className="mt-2 text-sm text-text-2">{f.description}</p>}
+            {s.features.map((f) => (
+              <div key={f.title} className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+                <span className="grid size-12 place-items-center rounded-2xl text-white" style={{ background: s.color }}><PPIcon name={f.icon} className="size-6" /></span>
+                <h3 className="mt-5 font-display text-lg font-bold">{f.title}</h3>
+                <p className="mt-2 text-slate-600">{f.desc}</p>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
-      {/* Screenshots */}
-      {(screenshots.length > 0 || product.videoUrl) && (
-        <section className="container-pp py-20">
-          <SectionHeading eyebrow="Screenshots" title="See it in action" />
-          {product.videoUrl && (
-            <video src={product.videoUrl} controls preload="metadata" className="mx-auto mt-12 w-full max-w-4xl rounded-2xl border border-white/10" />
-          )}
-          {screenshots.length > 0 && (
-            <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
-              {screenshots.map((src, i) => (
-                <Image key={src} src={src} alt={`${product.name} screenshot ${i + 1}`} width={960} height={600} className="w-[85%] shrink-0 snap-center rounded-xl border border-white/10 sm:w-[60%]" />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      {/* Who is it for */}
+      <section className="container-pp py-20 sm:py-24">
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <SectionHead center={false} eyebrow="Who Is It For?" title={`${s.name} is made for`} sub={`If you run one of these businesses, ${s.name} saves you time every single day.`} />
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {s.audience.map((a) => (
+              <li key={a} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface/60 p-4 font-medium text-white">
+                <Check className="size-5 shrink-0 text-orange" aria-hidden="true" />{a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-      {/* Benefits + audience */}
-      {(benefits.length > 0 || audience.length > 0) && (
-        <section className="container-pp py-20">
-          <div className="grid gap-5 lg:grid-cols-2">
-            {benefits.length > 0 && (
-              <div data-reveal className="glass rounded-[1.25rem] p-8">
-                <h2 className="font-display text-2xl font-semibold">Benefits</h2>
-                <ul className="mt-6 space-y-4">
-                  {benefits.map((b) => <li key={b} className="flex gap-3 text-text-2"><Check className="mt-1 size-5 shrink-0" style={{ color: accent }} aria-hidden="true" />{b}</li>)}
-                </ul>
-              </div>
-            )}
-            {audience.length > 0 && (
-              <div data-reveal className="glass rounded-[1.25rem] p-8">
-                <h2 className="font-display text-2xl font-semibold">Who it&apos;s for</h2>
-                <ul className="mt-6 space-y-4">
-                  {audience.map((a) => <li key={a} className="flex gap-3 text-text-2"><Target className="mt-1 size-5 shrink-0" style={{ color: accent }} aria-hidden="true" />{a}</li>)}
-                </ul>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
+      {/* Offline vs Online */}
+      <section className="bg-bg-2 py-20 sm:py-24">
+        <div className="container-pp">
+          <SectionHead eyebrow="Offline vs Online" title={`Choose how you run ${s.name}`} sub="Same software, two ways to pay. Pick what suits your business." />
+          <div className="mx-auto mt-10 max-w-4xl"><OfflineOnlineTable product={s.name} /></div>
+          <p className="mt-6 text-center text-sm text-text-2"><Link href="/why-us" className="font-semibold text-orange hover:underline">Read more about Offline, Online and the license system</Link></p>
+        </div>
+      </section>
 
       {/* Pricing */}
-      <section id="pricing" className="container-pp scroll-mt-24 py-20">
-        <SectionHeading eyebrow="Pricing" title={`${product.name.replace(/^PowerPulse\s+/, "")} plans`} body={<>These plans cover <strong className="text-text">{product.name} only</strong>. Need several products? See <Link href="/pricing" className="text-cyan underline-offset-4 hover:underline">ecosystem plans</Link>.</>} />
-        <div className="mt-12">
-          {available ? (
-            <PricingTable plans={product.plans.map(toPricingPlan)} productSlug={product.slug} />
-          ) : (
-            <p className="glass mx-auto max-w-xl rounded-2xl p-6 text-center text-text-2">Pricing will be published when {product.name} becomes available. Request a demo below to be notified first.</p>
-          )}
-        </div>
+      <section id="pricing" className="container-pp scroll-mt-24 py-20 sm:py-24">
+        <SectionHead eyebrow="Pricing" title={`${s.name} Pricing`} sub="Three packages. One-time Offline or monthly Online." />
+        <div className="mt-10"><PricingTables slug={s.slug} /></div>
       </section>
 
       {/* FAQ */}
-      {product.faqs.length > 0 && (
-        <section className="container-pp py-20">
-          <SectionHeading eyebrow="FAQ" title="Common questions" />
-          <div className="mt-12"><FaqList faqs={product.faqs} /></div>
-        </section>
-      )}
-
-      {/* Demo request */}
-      <section id="demo" className="container-pp scroll-mt-24 py-20">
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-          <SectionHeading align="left" eyebrow="Demo" title="See it with your own data" body={`Tell us about your business and we'll arrange a walkthrough of ${product.name}.`} />
-          <div data-reveal><InquiryForm defaultType="DEMO" productSlug={product.slug} productName={product.name} hideType /></div>
+      <section className="bg-bg-2 py-20 sm:py-24">
+        <div className="container-pp">
+          <SectionHead eyebrow="FAQ" title={`${s.name} - Frequently Asked Questions`} />
+          <div className="mt-10"><FaqList faqs={s.faqs} /></div>
         </div>
       </section>
 
-      {/* Related */}
-      {others.length > 0 && (
-        <section className="container-pp py-20">
-          <h2 className="font-display text-2xl font-semibold" data-reveal>More from PowerPulse</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((p, i) => <div key={p.id} data-reveal><ProductCard product={p} index={i} /></div>)}
-          </div>
-        </section>
-      )}
+      <CtaBand title="Get License on WhatsApp" sub={`Start using ${s.name} today. 7 days free demo with your business name.`} product={s.name} />
+
+      {/* Other softwares (internal links) */}
+      <section className="container-pp pb-20">
+        <h2 className="font-display text-xl font-bold text-white">Other Power Pulse softwares</h2>
+        <ul className="mt-5 flex flex-wrap gap-2">
+          {SOFTWARES.filter((o) => o.slug !== s.slug).map((o) => (
+            <li key={o.slug}><Link href={`/software/${o.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-medium text-text-2 hover:border-white/40 hover:text-white">{o.name} <span className="text-muted">· {o.forWho}</span></Link></li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

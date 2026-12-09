@@ -58,6 +58,17 @@ const nextConfig: NextConfig = {
       { source: "/restopulse-tablet", destination: "/restopulse-tablet/index.html", permanent: false },
       { source: "/download/pcmr", destination: `${DL}/PCMR.apk`, permanent: false },
       { source: "/download/power-estate", destination: `${DL}/PowerEstate.apk`, permanent: false },
+      // Old product addresses from the previous catalogue → the matching new software page
+      { source: "/software/business-management", destination: "/software/power-vyapar", permanent: true },
+      { source: "/software/pos", destination: "/software/power-vyapar", permanent: true },
+      { source: "/software/crm", destination: "/software", permanent: true },
+      { source: "/software/hr-payroll", destination: "/software", permanent: true },
+      { source: "/software/construction-rental", destination: "/software/pcmr", permanent: true },
+      { source: "/software/pharmacy", destination: "/software/clinic-pulse", permanent: true },
+      { source: "/software/restaurant", destination: "/software/resto-pulse", permanent: true },
+      { source: "/offline-vs-online", destination: "/why-us", permanent: true },
+      { source: "/license", destination: "/why-us", permanent: true },
+      { source: "/softwares", destination: "/software", permanent: true },
     ];
   },
   async rewrites() {

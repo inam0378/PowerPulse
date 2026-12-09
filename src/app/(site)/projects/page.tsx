@@ -3,6 +3,9 @@ import { ProjectBoard } from "@/components/sections/ProjectBoard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getPublishedProjects } from "@/lib/data";
 
+// Reads the database on every request (admin edits show at once).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Projects",
   description: "Completed, in-development, upcoming and demo projects built on the PowerPulse software ecosystem.",

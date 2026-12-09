@@ -1,75 +1,75 @@
 import type { Metadata } from "next";
-import { Compass, Eye, Lightbulb } from "lucide-react";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { EcosystemOrbit } from "@/components/sections/EcosystemOrbit";
-import { CtaBand } from "@/components/sections/CtaBand";
-import { getPublicProducts, getSettings } from "@/lib/data";
+import Link from "next/link";
+import { Languages, Target, Wallet, Sparkles } from "lucide-react";
+import { SOFTWARES } from "@/lib/catalog";
+import { ProductMark } from "@/components/pp/ProductMark";
+import { CtaBand, SectionHead } from "@/components/pp/blocks";
 
 export const metadata: Metadata = {
-  title: "About",
-  description: "PowerPulse's vision, mission, values and roadmap for a growing ecosystem of business software.",
+  title: { absolute: "About Power Pulse | Pakistani Business Software Group" },
+  description: "Power Pulse is a Pakistani software group building simple, powerful and affordable software for local businesses, from a doodh shop to a property dealer.",
   alternates: { canonical: "/about" },
 };
 
-export default async function AboutPage() {
-  const [settings, products] = await Promise.all([getSettings(), getPublicProducts()]);
-  const a = settings.about;
+const BELIEFS = [
+  { icon: Sparkles, title: "Simple", body: "Software anyone at your counter can learn in a day." },
+  { icon: Languages, title: "In Your Language", body: "Support in Urdu and English, and screens made for local businesses." },
+  { icon: Wallet, title: "In Your Budget", body: "One-time Offline licenses and small monthly Online plans in PKR." },
+];
+
+export default function AboutPage() {
   return (
     <>
-      <section className="container-pp pt-32">
-        <SectionHeading as="h1" eyebrow="About PowerPulse" title={<>We build software businesses <span className="text-gradient">run on</span></>} body={settings.intro.body} />
+      <section className="pt-28 pb-16 sm:pt-36">
+        <div className="container-pp">
+          <SectionHead as="h1" eyebrow="About Us" title="About Power Pulse" />
+          <div className="mx-auto mt-8 max-w-3xl space-y-5 text-lg text-text-2">
+            <p>
+              <strong className="text-white">Power Pulse is a Pakistani software group</strong> building simple, powerful and affordable software for local businesses.
+            </p>
+            <p>
+              Our mission is to digitize every small and large business in Pakistan - from a small doodh shop to a big property dealer. We believe technology should be simple, in your language, and in your budget.
+            </p>
+          </div>
+        </div>
       </section>
 
-      <section className="container-pp py-20">
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { icon: Eye, title: "Vision", body: a.vision },
-            { icon: Compass, title: "Mission", body: a.mission },
-            { icon: Lightbulb, title: "Innovation philosophy", body: a.philosophy },
-          ].map((c) => (
-            <div key={c.title} data-reveal className="glass rounded-[1.25rem] p-7">
-              <c.icon className="size-7 text-cyan" aria-hidden="true" />
-              <h2 className="mt-5 font-display text-xl font-semibold">{c.title}</h2>
-              <p className="mt-3 text-text-2">{c.body}</p>
+      <section className="container-pp pb-20">
+        <div className="rounded-3xl border border-white/10 bg-surface/60 p-6 sm:p-10">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 place-items-center rounded-2xl bg-orange text-navy"><Target className="size-6" aria-hidden="true" /></span>
+            <h2 className="font-display text-2xl font-bold text-white">Our Mission</h2>
+          </div>
+          <p className="mt-4 max-w-3xl text-lg text-text-2">To digitize every small and large business in Pakistan with software that is genuine, licensed and supported by people who speak your language.</p>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          {BELIEFS.map(({ icon: I, title, body }) => (
+            <div key={title} className="rounded-3xl border border-white/10 bg-surface/60 p-6">
+              <I className="size-7 text-orange" aria-hidden="true" />
+              <h3 className="mt-4 font-display text-xl font-bold text-white">{title}</h3>
+              <p className="mt-2 text-text-2">{body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="container-pp py-20">
-        <SectionHeading eyebrow="Values" title="What we hold ourselves to" />
-        <div className="mt-12 grid gap-5 sm:grid-cols-2">
-          {a.values.map((v, i) => (
-            <div key={v.title} data-reveal className="glass flex gap-5 rounded-[1.25rem] p-6">
-              <span className="text-gradient font-display text-3xl font-semibold">{String(i + 1).padStart(2, "0")}</span>
-              <div><h3 className="font-display text-lg font-semibold">{v.title}</h3><p className="mt-1 text-text-2">{v.body}</p></div>
-            </div>
-          ))}
+      <section className="bg-bg-2 py-20">
+        <div className="container-pp">
+          <SectionHead eyebrow="What We Build" title="One group, seven softwares" />
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SOFTWARES.map((s) => (
+              <li key={s.slug}>
+                <Link href={`/software/${s.slug}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface/60 p-4 hover:border-orange/50">
+                  <ProductMark s={s} size="sm" />
+                  <span><span className="block font-semibold text-white">{s.name}</span><span className="block text-sm text-text-2">{s.forWho}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className="container-pp py-20">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <SectionHeading align="left" eyebrow="The ecosystem" title="Independent products, one foundation" body="Every PowerPulse product can be used on its own. Behind the scenes they share the same infrastructure, security model and design system, which is how a small team can run many products well." />
-          <EcosystemOrbit products={products} />
-        </div>
-      </section>
-
-      <section className="container-pp py-20">
-        <SectionHeading eyebrow="Roadmap" title="Where we're going" />
-        <ol className="relative mx-auto mt-14 max-w-3xl border-l border-white/10 pl-8">
-          {a.roadmap.map((r) => (
-            <li key={r.title} data-reveal className="relative pb-10 last:pb-0">
-              <span className="absolute top-1.5 -left-[2.4rem] size-3.5 rounded-full border-2 border-cyan bg-bg shadow-[0_0_16px_rgba(0,212,255,0.7)]" aria-hidden="true" />
-              <p className="text-xs font-semibold tracking-[0.2em] text-cyan uppercase">{r.period}</p>
-              <h3 className="mt-1 font-display text-xl font-semibold">{r.title}</h3>
-              <p className="mt-1 text-text-2">{r.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <CtaBand {...settings.cta} />
+      <CtaBand />
     </>
   );
 }

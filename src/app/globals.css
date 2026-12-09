@@ -5,16 +5,21 @@
    text 21:1 · text-2 9.7:1 · muted 5.3:1 · blue 5.0:1.
    White on #3478FF is only 3.98:1, so filled buttons use navy text. */
 @theme {
-  --color-bg: #050816;
-  --color-bg-2: #080d1c;
-  --color-surface: #10182b;
-  --color-surface-2: #161f36;
-  --color-blue: #3478ff;
-  --color-cyan: #00d4ff;
-  --color-royal: #625bff;
+  /* Power Pulse brand: premium dark blue + white + orange accent.
+     Text on bg: white 18:1 · text-2 9:1 · muted 5:1. Filled orange buttons use navy text (8:1). */
+  --color-bg: #061029;
+  --color-bg-2: #081536;
+  --color-surface: #0c1c44;
+  --color-surface-2: #12255a;
+  --color-navy: #061029;
+  --color-blue: #2f6bff;
+  --color-cyan: #ff8a2b;
+  --color-royal: #4f7dff;
+  --color-orange: #ff7a1a;
+  --color-orange-2: #ff9244;
   --color-text: #ffffff;
-  --color-text-2: #aab5cc;
-  --color-muted: #78849d;
+  --color-text-2: #b7c3dd;
+  --color-muted: #8291b3;
   --color-glass: rgb(255 255 255 / 0.06);
   --color-glass-border: rgb(255 255 255 / 0.12);
   --color-success: #34d399;
@@ -73,7 +78,7 @@ h1, h2, h3, h4 {
 }
 p { text-wrap: pretty; }
 
-::selection { background: rgb(0 212 255 / 0.3); color: #fff; }
+::selection { background: rgb(255 122 26 / 0.35); color: #fff; }
 
 :focus-visible {
   outline: 2px solid var(--color-cyan);
@@ -99,7 +104,7 @@ p { text-wrap: pretty; }
 }
 
 @utility text-gradient {
-  background: linear-gradient(100deg, #c9ecff 0%, #00d4ff 45%, #6f8bff 100%);
+  background: linear-gradient(100deg, #ffffff 0%, #ffd2ad 40%, #ff7a1a 100%);
   background-size: 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -107,7 +112,7 @@ p { text-wrap: pretty; }
 }
 
 @utility bg-brand-gradient {
-  background: linear-gradient(110deg, #00d4ff 0%, #3478ff 50%, #625bff 100%);
+  background: linear-gradient(110deg, #ff9244 0%, #ff7a1a 55%, #f2600c 100%);
 }
 
 @utility grid-lines {
@@ -157,7 +162,7 @@ p { text-wrap: pretty; }
   font-size: 0.95rem;
   transition: border-color 150ms, box-shadow 150ms;
 }
-.field:focus { outline: none; border-color: var(--color-cyan); box-shadow: 0 0 0 3px rgb(0 212 255 / 0.2); }
+.field:focus { outline: none; border-color: var(--color-cyan); box-shadow: 0 0 0 3px rgb(255 122 26 / 0.25); }
 .field::placeholder { color: var(--color-muted); }
 select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #aab5cc 50%), linear-gradient(135deg, #aab5cc 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2rem; }
 .label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--color-text-2); margin-bottom: 0.4rem; }

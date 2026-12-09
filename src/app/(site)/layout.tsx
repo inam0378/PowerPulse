@@ -1,18 +1,16 @@
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { getSession } from "@/lib/auth";
-import { getPublicProducts, getSettings } from "@/lib/data";
+import { WhatsAppFloat } from "@/components/pp/WhatsApp";
 
-export const dynamic = "force-dynamic";
-
-export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [session, settings, products] = await Promise.all([getSession(), getSettings(), getPublicProducts()]);
+// No database call here, so the marketing pages can be served as fast static pages.
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Navbar signedIn={!!session} isAdmin={session?.role === "ADMIN"} />
+      <SiteHeader />
       <main id="main" className="relative">{children}</main>
-      <Footer settings={settings} products={products} />
+      <SiteFooter />
+      <WhatsAppFloat />
       <ScrollReveal />
     </>
   );

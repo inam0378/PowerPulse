@@ -1,21 +1,15 @@
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/db";
-import { PUBLIC_STATUSES } from "@/lib/data";
+import { SOFTWARES } from "@/lib/catalog";
+import { SITE } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const [products, projects] = await Promise.all([
-    prisma.product.findMany({ where: { status: { in: [...PUBLIC_STATUSES] } }, select: { slug: true, updatedAt: true } }),
-    prisma.project.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
-  ]);
-  const pages = ["", "/software", "/apps", "/pcmr", "/power-estate", "/clinic-pulse", "/privacy", "/projects", "/pricing", "/about", "/contact"].map((p) => ({
-    url: `${base}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.8,
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+  const main = ["", "/software", "/pricing", "/why-us", "/about", "/contact"].map((p) => ({
+    url: `${SITE.url}${p}`, lastModified: now, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.8,
   }));
-  return [
-    ...pages,
-    ...products.map((p) => ({ url: `${base}/software/${p.slug}`, lastModified: p.updatedAt, priority: 0.7 })),
-    ...projects.map((p) => ({ url: `${base}/projects/${p.slug}`, lastModified: p.updatedAt, priority: 0.5 })),
-  ];
+  const products = SOFTWARES.map((s) => ({ url: `${SITE.url}/software/${s.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.9 }));
+  const apps = ["/apps", "/pcmr", "/power-estate", "/clinic-pulse", "/privacy"].map((p) => ({
+    url: `${SITE.url}${p}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.5,
+  }));
+  return [...main, ...products, ...apps];
 }

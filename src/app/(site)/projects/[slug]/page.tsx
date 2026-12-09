@@ -8,6 +8,9 @@ import { CtaBand } from "@/components/sections/CtaBand";
 import { getProjectBySlug, getSettings } from "@/lib/data";
 import { asStringArray } from "@/lib/format";
 
+// Reads the database on every request (admin edits show at once).
+export const dynamic = "force-dynamic";
+
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
