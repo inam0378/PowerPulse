@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SOFTWARES } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
+import { BLOGS } from "@/lib/blogs";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -11,5 +12,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const apps = ["/apps", "/pcmr", "/power-estate", "/clinic-pulse", "/privacy"].map((p) => ({
     url: `${SITE.url}${p}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.5,
   }));
-  return [...main, ...products, ...apps];
+  const blog = [
+    { url: `${SITE.url}/blog`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
+    ...BLOGS.map((b) => ({ url: `${SITE.url}/blog/${b.slug}`, lastModified: new Date(b.date), changeFrequency: "monthly" as const, priority: 0.6 })),
+  ];
+  return [...main, ...products, ...blog, ...apps];
 }

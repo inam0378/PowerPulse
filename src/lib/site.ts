@@ -30,6 +30,7 @@ export const NAV = [
   { href: "/software", label: "Softwares", mega: true },
   { href: "/pricing", label: "Pricing" },
   { href: "/why-us", label: "Why Us" },
+  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ] as const;
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Check, Download } from "lucide-react";
 import { SOFTWARES, softwareBySlug, formatPKR } from "@/lib/catalog";
 import { SITE, demoLink } from "@/lib/site";
+import { blogsForProduct } from "@/lib/blogs";
 import { ProductMark } from "@/components/pp/ProductMark";
 import { PPIcon } from "@/components/pp/icons";
 import { WaButton } from "@/components/pp/WhatsApp";
@@ -161,6 +162,23 @@ export default async function SoftwarePage({ params }: Props) {
       </section>
 
       <CtaBand title="Get License on WhatsApp" sub={`Start using ${s.name} today. 7 days free demo with your business name.`} product={s.name} />
+
+      {/* Guides about this software (internal links to the blog) */}
+      {blogsForProduct(s.slug).length > 0 && (
+        <section className="container-pp pb-12">
+          <h2 className="font-display text-xl font-bold text-white">{s.name} guides</h2>
+          <ul className="mt-5 grid gap-4 md:grid-cols-2">
+            {blogsForProduct(s.slug).map((b) => (
+              <li key={b.slug}>
+                <Link href={`/blog/${b.slug}`} className="block h-full rounded-2xl border border-white/10 bg-surface/60 p-5 hover:border-orange/50">
+                  <span className="font-semibold text-white">{b.h1}</span>
+                  <span className="mt-2 block text-sm text-text-2">{b.excerpt}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Other softwares (internal links) */}
       <section className="container-pp pb-20">

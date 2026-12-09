@@ -11,6 +11,7 @@ const QUICK = [
   { href: "/pricing", label: "Pricing" },
   { href: "/why-us", label: "Offline vs Online & License" },
   { href: "/about", label: "About Us" },
+  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
   { href: "/apps", label: "App Downloads" },
   { href: "/privacy", label: "Privacy Policy" },

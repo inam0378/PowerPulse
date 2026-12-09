@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Globe, Headset, Lock, MapPin, Palette, Quote, ShieldCheck, Star, WifiOff, Layers } from "lucide-react";
 import { SOFTWARES } from "@/lib/catalog";
+import { BLOGS } from "@/lib/blogs";
 import { demoLink } from "@/lib/site";
 import { prisma } from "@/lib/db";
 import { ProductMark } from "@/components/pp/ProductMark";
@@ -190,6 +191,24 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Latest guides from the blog */}
+      <section className="container-pp py-20 sm:py-24">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <SectionHead center={false} eyebrow="Blog" title="Guides for Pakistani businesses" />
+          <Link href="/blog" className="inline-flex items-center gap-1.5 font-semibold text-orange hover:underline">All guides <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </div>
+        <ul className="mt-10 grid gap-5 md:grid-cols-3">
+          {BLOGS.slice(0, 3).map((b) => (
+            <li key={b.slug}>
+              <Link href={`/blog/${b.slug}`} className="block h-full rounded-3xl border border-white/10 bg-surface/60 p-6 transition-colors hover:border-orange/50">
+                <h3 className="font-display text-lg font-bold text-white">{b.h1}</h3>
+                <p className="mt-2 text-text-2">{b.excerpt}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <CtaBand title="Ready to digitize your business?" sub="Get a 7 days free demo with your business name today. Offline or Online, the choice is yours." />
     </>
