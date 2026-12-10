@@ -26,6 +26,8 @@ export function SiteHeader() {
   useEffect(() => { setOpen(false); setSoftOpen(false); }, [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    const lenis = (window as Window & { __lenis?: { stop(): void; start(): void } }).__lenis;
+    if (open) lenis?.stop(); else lenis?.start();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setSoftOpen(false); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -111,7 +113,7 @@ export function SiteHeader() {
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="h-[calc(100dvh-6.25rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
+        <div id="mobile-menu" data-lenis-prevent className="h-[calc(100dvh-6.25rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
           <ul className="container-pp flex flex-col py-3">
             {NAV.map((l) =>
               "mega" in l ? (

@@ -172,10 +172,10 @@ p { text-wrap: pretty; }
   }
 }
 
-/* Elements revealed by GSAP start hidden only when JS + motion are available. */
-.js [data-reveal] { opacity: 0; transform: translateY(28px) scale(0.95); }
+/* Reveals: ScrollReveal hides only elements below the first screen, so content is never
+   held back waiting for JavaScript. */
 @media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] { opacity: 1 !important; transform: none !important; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -229,3 +229,20 @@ details.faq[open]::details-content { block-size: auto; }
 .marquee { animation: marquee 32s linear infinite; }
 a:hover .marquee { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
+
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Keep scrolling fluid: decorative motion runs on the GPU and pauses on small screens,
+   where blur + constant animation are the main cause of scroll jank. */
+.animate-orb, .animate-float-slow { will-change: transform; }
+@media (max-width: 767px) {
+  .animate-orb, .animate-float-slow { animation: none !important; will-change: auto; }
+  .backdrop-blur, .backdrop-blur-md, .backdrop-blur-xl, .backdrop-blur-2xl {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

@@ -42,6 +42,15 @@ export function HeroVisual() {
   const reduce = useReducedMotion();
   const webgl = useWebGL();
   const wrap = useRef<HTMLDivElement>(null);
+  // Pause the WebGL scene while the hero is off screen, so scrolling the rest of the page stays smooth.
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "100px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
   const rx = useSpring(useTransform(py, [0, 1], [10, -10]), { stiffness: 120, damping: 18 });
@@ -63,7 +72,7 @@ export function HeroVisual() {
       {/* Backdrop: Three.js sphere + ring on desktop, CSS version everywhere else */}
       <div className="absolute inset-[-8%]">
         {webgl ? (
-          <div className="absolute inset-0 animate-[fadeIn_1.2s_ease-out]"><PulseSphere /></div>
+          <div className="absolute inset-0 animate-[fadeIn_1.2s_ease-out]"><PulseSphere active={inView} /></div>
         ) : (
           <div className="absolute inset-0 grid place-items-center">
             <div className="absolute size-[46%] rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, #7aa7ff, #2563eb 45%, #0a1128 85%)", boxShadow: "0 0 90px #2563eb88" }} />
