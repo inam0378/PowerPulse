@@ -223,3 +223,9 @@ details.faq[open]::details-content { block-size: auto; }
 .rail { scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
 @keyframes pp-spin { from { transform: rotateX(68deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateZ(360deg); } }
+
+/* Announcement bar marquee */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 32s linear infinite; }
+a:hover .marquee { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }

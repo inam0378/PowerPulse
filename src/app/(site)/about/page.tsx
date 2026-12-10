@@ -33,7 +33,7 @@ export default function AboutPage() {
               <strong className="text-white">Power Pulse is a Pakistani software group</strong> building simple, powerful and affordable software for local businesses.
             </p>
             <p>
-              Our mission is to digitize every small and large business in Pakistan - from a small doodh shop to a big property dealer. We believe technology should be simple, in your language, and in your budget.
+              Our mission is to digitize every small and large business in Pakistan - from a small milk shop to a big property dealer. We believe technology should be simple, in your language, and in your budget.
             </p>
           </div>
         </div>

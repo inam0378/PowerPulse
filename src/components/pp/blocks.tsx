@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Faq } from "@/lib/catalog";
 import { SITE, demoLink, licenseLink } from "@/lib/site";
 import { WaButton } from "./WhatsApp";
+import { TrustBadges } from "./offers";
 
 export function SectionHead({ eyebrow, title, sub, center = true, as: H = "h2" }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; center?: boolean; as?: "h1" | "h2" }) {
   return (
@@ -90,7 +91,7 @@ export function OfflineOnlineTable({ product }: { product?: string }) {
   );
 }
 
-export function CtaBand({ title = "Get Your License on WhatsApp", sub = "Start with a 7 days free demo with your business name. No hidden charges.", product }: { title?: string; sub?: string; product?: string }) {
+export function CtaBand({ title = "Get Your License on WhatsApp", sub = "Start with a 7 days free demo with your business name. Launch offer prices, no hidden charges.", product }: { title?: string; sub?: string; product?: string }) {
   return (
     <section className="container-pp py-16 sm:py-20">
       <div data-reveal className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#2563eb] to-[#1e3a8a] px-6 py-12 text-center sm:px-12 sm:py-16">
@@ -105,6 +106,7 @@ export function CtaBand({ title = "Get Your License on WhatsApp", sub = "Start w
           </div>
         </div>
       </div>
+      <TrustBadges compact className="mt-6" />
     </section>
   );
 }
@@ -150,7 +152,7 @@ export function Backdrop({ variant = "hero" }: { variant?: "hero" | "soft" }) {
 export function TrustChips({ className = "" }: { className?: string }) {
   return (
     <ul className={`flex flex-wrap gap-x-5 gap-y-2 text-sm text-text-2 ${className}`}>
-      {["100% Licensed", "No Hidden Charges", "7 Days Free Demo", "WhatsApp Support"].map((t) => (
+      {["100% Licensed - No Cracks", "No Hidden Charges", "7 Days Free Demo", "WhatsApp Support", "Made in Pakistan"].map((t) => (
         <li key={t} className="flex items-center gap-1.5"><Check className="size-4 text-[#34d399]" aria-hidden="true" />{t}</li>
       ))}
     </ul>

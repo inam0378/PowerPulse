@@ -10,8 +10,8 @@ import { Backdrop, Breadcrumbs, CtaBand, JsonLd, SectionHead, TrustChips } from 
 import { SITE, demoLink } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "Business Software in Pakistan: All 7 Softwares | Power Pulse" },
-  description: "Business software in Pakistan for property, construction, khata, dairy, restaurant, clinic and salon. Offline + Online, 100% licensed. Free demo: 0319 4893966.",
+  title: { absolute: "Affordable Business Software in Pakistan: 7 Softwares | Power Pulse" },
+  description: "Affordable business software in Pakistan from Rs. 699/month: property, construction, khata, dairy, restaurant, clinic and salon. WhatsApp 0319 4893966.",
   alternates: { canonical: "/softwares" },
 };
 

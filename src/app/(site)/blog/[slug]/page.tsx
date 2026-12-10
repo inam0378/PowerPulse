@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Clock, ListOrdered } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { BLOGS, blogBySlug, type Block } from "@/lib/blogs";
-import { softwareBySlug } from "@/lib/catalog";
+import { LOWEST, formatPKR, softwareBySlug } from "@/lib/catalog";
 import { SITE, demoLink } from "@/lib/site";
 import { ProductMark } from "@/components/pp/ProductMark";
 import { PPIcon } from "@/components/pp/icons";
@@ -36,14 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Renders [text](/link) and **bold** inside a line of text. */
 function Inline({ text }: { text: string }) {
   const parts: ReactNode[] = [];
-  const re = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
+  const re = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|~~([^~]+)~~/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     if (m[1]) parts.push(<Link key={k++} href={m[2]} className="font-semibold text-orange-2 underline decoration-orange/40 underline-offset-4 hover:decoration-orange">{m[1]}</Link>);
-    else parts.push(<strong key={k++} className="font-semibold text-white">{m[3]}</strong>);
+    else if (m[3]) parts.push(<strong key={k++} className="font-semibold text-white">{m[3]}</strong>);
+    else parts.push(<s key={k++} className="text-muted decoration-orange/70">{m[4]}</s>);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -66,7 +67,7 @@ function Body({ blocks }: { blocks: Block[] }) {
               <div key={i} className="mt-6 overflow-x-auto rounded-2xl border border-white/10">
                 <table className="w-full min-w-[480px] text-left text-[0.95rem]">
                   <thead><tr className="bg-white/[0.06]">{bl.head.map((h, j) => <th key={j} scope="col" className="p-3.5 font-semibold text-white">{h}</th>)}</tr></thead>
-                  <tbody>{bl.rows.map((r, j) => <tr key={j} className="border-t border-white/10">{r.map((c, n) => n === 0 ? <th key={n} scope="row" className="p-3.5 font-medium text-white">{c}</th> : <td key={n} className="p-3.5 text-text-2">{c}</td>)}</tr>)}</tbody>
+                  <tbody>{bl.rows.map((r, j) => <tr key={j} className="border-t border-white/10">{r.map((c, n) => n === 0 ? <th key={n} scope="row" className="p-3.5 font-medium text-white">{c}</th> : <td key={n} className="p-3.5 text-text-2"><Inline text={c} /></td>)}</tr>)}</tbody>
                 </table>
               </div>
             );
@@ -184,6 +185,10 @@ export default async function BlogPostPage({ params }: Props) {
             <div aria-hidden="true" className="absolute -top-20 -right-20 size-60 animate-orb rounded-full bg-orange/40 blur-[80px]" />
             <p className="relative font-display text-2xl font-bold text-white">Get 7 Days Free Demo on WhatsApp 0319 4893966</p>
             <p className="relative mt-2 text-white/85">{b.cta}</p>
+            <p className="relative mx-auto mt-4 inline-flex flex-wrap justify-center gap-x-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-sm text-white">
+              <span className="font-bold text-orange-2">Launch offer</span>
+              {s ? <span>{s.name} from {formatPKR(s.prices.starter[1])}/month (was {formatPKR(s.oldPrices.starter[1])})</span> : <span>Software from {formatPKR(LOWEST.monthly)}/month or {formatPKR(LOWEST.offline)} one time</span>}
+            </p>
             <WaButton href={demoLink(s?.name)} size="lg" className="relative mt-6">Get Free Demo on WhatsApp</WaButton>
           </div>
 

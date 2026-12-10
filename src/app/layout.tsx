@@ -65,7 +65,7 @@ const siteSchema = {
       logo: `${SITE.url}/icon.svg`,
       telephone: SITE.phoneIntl,
       email: SITE.email,
-      priceRange: "PKR 1,000 - 75,000",
+      priceRange: "PKR 699 - 59,999",
       currenciesAccepted: "PKR",
       address: { "@type": "PostalAddress", addressLocality: "Lahore", addressRegion: "Punjab", addressCountry: "PK" },
       geo: { "@type": "GeoCoordinates", latitude: 31.5204, longitude: 74.3587 },

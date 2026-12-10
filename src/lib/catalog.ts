@@ -24,7 +24,8 @@ export interface Software {
   seoDescription: string;
   features: Feature[];
   audience: string[];
-  prices: Record<PlanKey, [offline: number, monthly: number]>;
+  prices: Record<PlanKey, [offline: number, monthly: number]>;     // current (launch offer) prices
+  oldPrices: Record<PlanKey, [offline: number, monthly: number]>;  // previous prices, shown struck through
   faqs: Faq[];
 }
 
@@ -69,7 +70,8 @@ export const SOFTWARES: Software[] = [
       { title: "Udhar / Balance Tracking", desc: "See who still owes what, and your commission received and pending.", icon: "wallet" },
     ],
     audience: ["Property dealers and estate agents", "Real estate offices with several agents", "Builders selling their own units", "Rental and property management offices"],
-    prices: { starter: [15000, 1500], business: [35000, 3000], premium: [75000, 6000] },
+    oldPrices: { starter: [15000, 1500], business: [35000, 3000], premium: [75000, 6000] },
+    prices: { starter: [9999, 999], business: [24999, 1999], premium: [49999, 3999] },
     faqs: [
       ...commonFaq("Power Estate"),
       { q: "Can my agents use it too?", a: "Yes. The Business and Premium packages let you add staff accounts, so each agent records their own visits and clients while you see everything." },
@@ -92,7 +94,8 @@ export const SOFTWARES: Software[] = [
       { title: "Payment Recovery", desc: "Pending payments and rent due at a glance, with reminders you can send on WhatsApp.", icon: "coins" },
     ],
     audience: ["Construction material suppliers", "Shuttering and scaffolding rental businesses", "Contractors managing several sites", "Brick, sand and bajri dealers"],
-    prices: { starter: [15000, 1500], business: [35000, 3000], premium: [75000, 6000] },
+    oldPrices: { starter: [15000, 1500], business: [35000, 3000], premium: [75000, 6000] },
+    prices: { starter: [9999, 999], business: [24999, 1999], premium: [49999, 3999] },
     faqs: [
       ...commonFaq("PCMR"),
       { q: "Can I track rented equipment by site?", a: "Yes. Every item you rent out is linked to a site and customer, with the date it went out, so you always know what is where and how much rent is due." },
@@ -115,7 +118,8 @@ export const SOFTWARES: Software[] = [
       { title: "Cash In / Out", desc: "Record every rupee in and out of the counter, so cash always matches.", icon: "wallet" },
     ],
     audience: ["Kiryana and general stores", "Wholesalers and distributors", "Medical and cosmetics shops", "Hardware, garments and mobile shops"],
-    prices: { starter: [12000, 1200], business: [28000, 2500], premium: [60000, 5000] },
+    oldPrices: { starter: [12000, 1200], business: [28000, 2500], premium: [60000, 5000] },
+    prices: { starter: [7999, 799], business: [19999, 1499], premium: [39999, 2999] },
     faqs: [
       ...commonFaq("Power Vyapar"),
       { q: "Is it easy for someone who is not good with computers?", a: "Yes. Power Vyapar is built for shopkeepers, with simple screens and support in Urdu and English on WhatsApp whenever you need help." },
@@ -137,8 +141,9 @@ export const SOFTWARES: Software[] = [
       { title: "Payment Tracking", desc: "See who has paid, who owes and how much, at any time.", icon: "wallet" },
       { title: "Farm Management", desc: "Keep record of your animals, milk production and farm expenses.", icon: "tractor" },
     ],
-    audience: ["Milk shops and doodh walas", "Dairy farms", "Milk collection centres", "Home delivery milk businesses"],
-    prices: { starter: [12000, 1200], business: [28000, 2500], premium: [60000, 5000] },
+    audience: ["Milk shops and milk sellers", "Dairy farms", "Milk collection centres", "Home delivery milk businesses"],
+    oldPrices: { starter: [12000, 1200], business: [28000, 2500], premium: [60000, 5000] },
+    prices: { starter: [7999, 799], business: [19999, 1499], premium: [39999, 2999] },
     faqs: [
       ...commonFaq("Doodh Pulse"),
       { q: "Is the monthly bill calculated automatically?", a: "Yes. Doodh Pulse adds up every customer's daily milk at their rate and prepares the monthly bill, which you can share on WhatsApp." },
@@ -162,7 +167,8 @@ export const SOFTWARES: Software[] = [
       { title: "Staff Record", desc: "Waiters and staff, their orders and their attendance in one place.", icon: "users" },
     ],
     audience: ["Restaurants and dhabas", "Cafes and tea shops", "Fast food and pizza outlets", "BBQ, karahi and cloud kitchens"],
-    prices: { starter: [18000, 1800], business: [38000, 3200], premium: [70000, 5500] },
+    oldPrices: { starter: [18000, 1800], business: [38000, 3200], premium: [70000, 5500] },
+    prices: { starter: [11999, 1199], business: [27999, 2199], premium: [54999, 4499] },
     faqs: [
       ...commonFaq("Resto Pulse"),
       { q: "Does it print KOT for the kitchen?", a: "Yes. When an order is placed, Resto Pulse prints a kitchen order ticket, and the customer bill is printed when the table is ready to pay." },
@@ -173,7 +179,7 @@ export const SOFTWARES: Software[] = [
     slug: "clinic-pulse", name: "Clinic Pulse", shortName: "Clinic Pulse", forWho: "For Doctors & Clinics",
     tagline: "Token, Patient & Prescription - Smooth Clinic.",
     benefit: "Tokens, patient records, appointments and prescriptions for clinics.",
-    intro: "Clinic Pulse is clinic management software for doctors and clinics in Pakistan. Give tokens in order, keep every patient's history, book appointments and print a clean prescription (parchi), so the clinic runs smoothly from the first patient to the last.",
+    intro: "Clinic Pulse is clinic management software for doctors and clinics in Pakistan. Give tokens in order, keep every patient's history, book appointments and print a clean prescription, so the clinic runs smoothly from the first patient to the last.",
     keyword: "clinic software in Pakistan", icon: "stethoscope", color: "#14B8C4", logo: "/images/clinic-pulse-clinic-management-software-pakistan.webp", appPage: "/clinic-pulse",
     seoTitle: "Clinic Management Software in Pakistan | Clinic Pulse by Power Pulse",
     seoDescription: "Best clinic management software in Pakistan for doctors. Token, patient record and appointments in one app.",
@@ -181,11 +187,12 @@ export const SOFTWARES: Software[] = [
       { title: "Token System", desc: "Patients get tokens in order, so the waiting room stays calm and fair.", icon: "ticket" },
       { title: "Patient Record", desc: "Every patient's visits, history and previous prescriptions in one file.", icon: "file" },
       { title: "Appointment Booking", desc: "Book appointments in advance and see the day's schedule at a glance.", icon: "calendar" },
-      { title: "Prescription / Parchi", desc: "Print a clean prescription with your clinic name, in seconds.", icon: "clipboard" },
+      { title: "Prescription Slip", desc: "Print a clean prescription with your clinic name, in seconds.", icon: "clipboard" },
       { title: "Daily Patient Report", desc: "Patients seen and fees collected, day by day.", icon: "chart" },
     ],
     audience: ["General physicians and specialists", "Private clinics and polyclinics", "Dental and skin clinics", "Homeopathic and hakeem dawakhanas"],
-    prices: { starter: [20000, 2000], business: [40000, 3500], premium: [75000, 6000] },
+    oldPrices: { starter: [20000, 2000], business: [40000, 3500], premium: [75000, 6000] },
+    prices: { starter: [12999, 1299], business: [29999, 2499], premium: [59999, 4999] },
     faqs: [
       ...commonFaq("Clinic Pulse"),
       { q: "Can I print prescriptions with my clinic name?", a: "Yes. Prescriptions print with your clinic name and details. With the Premium package the whole software carries your name and logo." },
@@ -208,7 +215,8 @@ export const SOFTWARES: Software[] = [
       { title: "Staff Commission", desc: "Each staff member's commission calculated automatically.", icon: "percent" },
     ],
     audience: ["Barber shops and men's salons", "Beauty parlors", "Bridal studios", "Spas and grooming lounges"],
-    prices: { starter: [10000, 1000], business: [25000, 2200], premium: [55000, 4500] },
+    oldPrices: { starter: [10000, 1000], business: [25000, 2200], premium: [55000, 4500] },
+    prices: { starter: [6999, 699], business: [17999, 1399], premium: [34999, 2799] },
     faqs: [
       ...commonFaq("Cut Pulse"),
       { q: "Does it calculate staff commission?", a: "Yes. Set each staff member's commission once and Cut Pulse calculates it automatically from the services they complete." },
@@ -227,3 +235,13 @@ export const GENERAL_FAQS: Faq[] = [
   { q: "Can I switch from Offline to Online later?", a: "Yes. Tell us on WhatsApp and we will move your data and switch your license to the Online plan." },
   { q: "Can I resell or share my license?", a: "No. Each license is for your own business only and cannot be resold or shared. For more branches, choose the Business or Premium license." },
 ];
+
+/** Real discount (whole %) from the old price to the current one. */
+export const savePct = (oldP: number, newP: number) => Math.round((1 - newP / oldP) * 100);
+/** Monthly price spread over 30 days, rounded down: 799 -> 26. */
+export const perDay = (monthly: number) => Math.floor(monthly / 30);
+/** Lowest current prices across all softwares. */
+export const LOWEST = {
+  offline: Math.min(...SOFTWARES.map((s) => s.prices.starter[0])),
+  monthly: Math.min(...SOFTWARES.map((s) => s.prices.starter[1])),
+};

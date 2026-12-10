@@ -9,6 +9,7 @@ import { NAV, demoLink } from "@/lib/site";
 import { BrandLogo } from "./BrandLogo";
 import { ProductMark } from "../pp/ProductMark";
 import { WhatsAppIcon } from "../pp/WhatsApp";
+import { AnnouncementBar } from "../pp/offers";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -35,6 +36,7 @@ export function SiteHeader() {
   return (
     <header className={clsx("fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200", scrolled || open ? "border-white/10 bg-navy/95 backdrop-blur-md" : "border-transparent bg-transparent")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-navy">Skip to content</a>
+      <AnnouncementBar />
       <nav aria-label="Main" className="container-pp flex h-16 items-center justify-between gap-4 lg:h-[72px]">
         <BrandLogo />
 
@@ -109,7 +111,7 @@ export function SiteHeader() {
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
+        <div id="mobile-menu" className="h-[calc(100dvh-6.25rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
           <ul className="container-pp flex flex-col py-3">
             {NAV.map((l) =>
               "mega" in l ? (

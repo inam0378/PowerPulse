@@ -35,7 +35,7 @@ export default function BlogIndex() {
         <Backdrop />
         <div className="container-pp">
           <Breadcrumbs items={[{ name: "Blog", href: "/blog" }]} />
-          <SectionHead as="h1" eyebrow="Blog" title="Business Software Guides for Pakistan" sub="Practical guides for property dealers, doodh walas, doctors, restaurants, construction suppliers, shopkeepers and salons." />
+          <SectionHead as="h1" eyebrow="Blog" title="Business Software Guides for Pakistan" sub="Practical guides for property dealers, milk sellers, doctors, restaurants, construction suppliers, shopkeepers and salons." />
           <div className="mt-12"><BlogBrowser posts={cards} categories={used} /></div>
         </div>
       </section>

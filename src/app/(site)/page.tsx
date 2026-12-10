@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Globe, Headset, Lock, MapPin, Palette, ShieldCheck, WifiOff, Layers } from "lucide-react";
-import { SOFTWARES } from "@/lib/catalog";
+import { LOWEST, SOFTWARES, formatPKR } from "@/lib/catalog";
 import { PRODUCT_CONTENT } from "@/lib/product-content";
 import { BLOGS } from "@/lib/blogs";
-import { CITIES_ALL, demoLink } from "@/lib/site";
+import { CITIES_ALL, LAUNCH_OFFER, demoLink } from "@/lib/site";
 import { prisma } from "@/lib/db";
 import { HeroVisual } from "@/components/pp/HeroVisual";
 import { SoftwareCard3D, StepsTrack, TestimonialCarousel } from "@/components/pp/motion";
 import { WaButton } from "@/components/pp/WhatsApp";
+import { AffordableLine, LaunchOfferCard, ReferSection, TrustBadges } from "@/components/pp/offers";
 import { Counter } from "@/components/ui/Counter";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { Backdrop, CtaBand, FaqList, JsonLd, SectionHead, TrustChips, faqSchema } from "@/components/pp/blocks";
@@ -17,8 +18,8 @@ import { Backdrop, CtaBand, FaqList, JsonLd, SectionHead, TrustChips, faqSchema 
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: { absolute: "Business Software in Pakistan | 7 Softwares by Power Pulse" },
-  description: "Business software in Pakistan for property dealers, construction, dairy, restaurants, clinics, shops and salons. Offline + Online. Free demo on WhatsApp 0319 4893966.",
+  title: { absolute: "Affordable Business Software in Pakistan | Power Pulse" },
+  description: "Affordable business software in Pakistan from Rs. 699/month: property, construction, dairy, restaurant, clinic, shop and salon. WhatsApp 0319 4893966.",
   alternates: { canonical: "/" },
 };
 
@@ -50,7 +51,7 @@ const STEPS = [
 const HOME_FAQS = [
   { q: "What is the best business software in Pakistan for a small business?", a: "The best software is the one made for your trade. Power Pulse has seven: Power Estate for property dealers, PCMR for construction material and rent, Power Vyapar for shops, Doodh Pulse for dairy, Resto Pulse for restaurants, Clinic Pulse for clinics and Cut Pulse for salons. Tell us your business on WhatsApp and we will suggest the right one." },
   { q: "Does Power Pulse software work without internet?", a: "Yes. Every software has an Offline version with a one-time payment that runs on your own device without internet. If you want access from anywhere, choose the Online version with a small monthly fee." },
-  { q: "How much does business software cost in Pakistan?", a: "Power Pulse packages start from PKR 10,000 one time (Offline) or PKR 1,000 per month (Online), and go up to PKR 75,000 one time or PKR 6,000 per month for Premium White Label. Every package includes the license, with no hidden charges." },
+  { q: "How much does business software cost in Pakistan?", a: "With the launch offer, Power Pulse packages start from PKR 6,999 one time (Offline) or PKR 699 per month (Online), and go up to PKR 59,999 one time or PKR 4,999 per month for Premium White Label. Every package includes 100% licensed software, with no hidden charges." },
   { q: "Can I try the software before buying?", a: "Yes. Message 0319 4893966 on WhatsApp and we set up a 7 days free demo with your business name, so you can test it with real work before paying." },
   { q: "Is Power Pulse software licensed?", a: "Yes. All Power Pulse software is 100% licensed. Each license is for your own business and cannot be resold or shared. For more branches, choose the Business or Premium license." },
 ];
@@ -93,7 +94,11 @@ export default async function HomePage() {
                 Explore Softwares <ArrowRight className="size-5" aria-hidden="true" />
               </Link>
             </div>
-            <TrustChips className="mt-6" />
+            <p className="mt-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-orange/40 bg-orange/10 px-4 py-2.5 text-sm text-white">
+              <span className="font-bold text-orange-2">Launch offer: up to {LAUNCH_OFFER.maxPct}% off</span>
+              <span className="text-text-2">Software from <strong className="text-white">{formatPKR(LOWEST.monthly)}/month</strong> or <strong className="text-white">{formatPKR(LOWEST.offline)} one time</strong></span>
+            </p>
+            <TrustChips className="mt-5" />
           </div>
           <HeroVisual />
         </div>
@@ -116,6 +121,8 @@ export default async function HomePage() {
           ))}
         </ul>
       </section>
+
+      <LaunchOfferCard />
 
       {/* 7 softwares */}
       <section id="softwares" className="relative isolate overflow-hidden py-20 sm:py-28">
@@ -164,6 +171,16 @@ export default async function HomePage() {
         <div className="mt-12 text-center"><WaButton href={demoLink()} size="lg">Start Step 1 on WhatsApp</WaButton></div>
       </section>
 
+      <ReferSection />
+
+      {/* Affordable, not cheap */}
+      <section className="bg-bg-2 py-20 sm:py-24">
+        <div className="container-pp">
+          <AffordableLine />
+          <TrustBadges className="mt-12" />
+        </div>
+      </section>
+
       {/* Long-form: business software in Pakistan */}
       <section className="bg-bg-2 py-20 sm:py-28">
         <div className="container-pp grid gap-12 lg:grid-cols-2">
@@ -171,7 +188,7 @@ export default async function HomePage() {
             <p className="text-sm font-semibold tracking-wider text-orange-2 uppercase">About our software</p>
             <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Business software in Pakistan, made for local trades</h2>
             <div className="mt-6 space-y-5 text-lg leading-relaxed text-text-2">
-              <p>Most software sold in Pakistan was designed for somewhere else. It talks about invoices and SKUs, while a Pakistani shopkeeper talks about udhar and khata, a property dealer about token money and files, and a doodh wala about morning and evening milk. Power Pulse builds business software in Pakistan around the words and habits our customers already use, so there is nothing new to learn except how much time they save.</p>
+              <p>Most software sold in Pakistan was designed for somewhere else. It talks about invoices and SKUs, while a Pakistani shopkeeper talks about udhar and khata, a property dealer about token money and files, and a milk seller about morning and evening milk. Power Pulse builds business software in Pakistan around the words and habits our customers already use, so there is nothing new to learn except how much time they save.</p>
               <p>Each of our seven softwares solves one trade properly instead of trying to be everything at once. A clinic needs tokens and prescriptions; a construction supplier needs truck records and site-wise khata; a salon needs appointments and staff commission. That focus is why the screens stay simple and why owners and staff pick them up within a day.</p>
               <p>Every product is licensed and comes in two versions. The Offline version is a one-time payment and runs on your own computer or phone without internet, which matters when the power goes or the signal drops. The Online version is a small monthly fee, keeps your data backed up on a secure server and lets you check your business from anywhere, including multiple branches.</p>
             </div>

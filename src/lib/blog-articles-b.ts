@@ -128,7 +128,7 @@ Kiryana and general stores, wholesalers and distributors, medical and cosmetics 
 
 ## Pricing
 
-Power Vyapar starts from PKR 12,000 one time (Offline) or PKR 1,200 per month (Online), with every package including the license. See [Power Vyapar pricing](/softwares/power-vyapar#pricing) or read about [offline vs online software](/blog/offline-vs-online-software-pakistan) to choose.
+With the launch offer, Power Vyapar starts from PKR 7,999 one time (Offline) or only PKR 799 per month (Online), about Rs. 26 a day, with every package including 100% licensed software. See [Power Vyapar pricing](/softwares/power-vyapar#pricing) or read about [offline vs online software](/blog/offline-vs-online-software-pakistan) to choose.
 
 ## How to start
 
@@ -227,7 +227,7 @@ Set each staff member's commission once and Cut Pulse calculates it automaticall
 
 ## Is it for gents and ladies salons?
 
-Yes. Cut Pulse works for men's salons and barber shops as well as ladies' beauty parlors and bridal studios. The Starter package covers one salon, Business covers up to three branches, and Premium adds your salon's name and logo. Prices start from PKR 10,000 one time or PKR 1,000 per month; see [Cut Pulse pricing](/softwares/cut-pulse#pricing).
+Yes. Cut Pulse works for men's salons and barber shops as well as ladies' beauty parlors and bridal studios. The Starter package covers one salon, Business covers up to three branches, and Premium adds your salon's name and logo. With the launch offer, prices start from PKR 6,999 one time or PKR 699 per month; see [Cut Pulse pricing](/softwares/cut-pulse#pricing).
 
 ## Making the most of customer history
 
@@ -320,7 +320,7 @@ Offline software is installed on your own computer or phone and runs without int
 Offline suits a business where the owner is usually on site and internet is not always reliable:
 
 1. A single shop or kiryana store
-2. A doodh wala or milk shop
+2. A milk seller or milk shop
 3. A clinic with one doctor
 4. A salon or small restaurant with one location
 
@@ -363,7 +363,7 @@ Yes. If you start offline and later open a second branch or want access from you
 
 ## Prices for both versions
 
-Prices start from PKR 10,000 one time for Offline and PKR 1,000 per month for Online, depending on the software and package. See every software side by side on the [pricing page](/pricing).
+With the launch offer, prices start from PKR 6,999 one time for Offline and PKR 699 per month for Online, depending on the software and package. See every software side by side on the [pricing page](/pricing).
 
 ## Real examples: which version fits?
 
@@ -379,7 +379,7 @@ The owner moves between branches and wants to see each one's sales from his phon
 
 The dealer wants listings and client details on the phone during visits in DHA and Bahria Town. **Online** fits, because the data is available anywhere.
 
-### A doodh wala in a village
+### A milk seller in a village
 
 Signal is weak and deliveries start early. **Offline** fits, because nothing stops when the network is down.
 
@@ -422,7 +422,7 @@ Offline software is a one-time payment, works without internet and keeps data on
     excerpt: "Every trade needs different software. Compare Power Pulse's seven products, learn how to choose, and see what each one costs.",
     date: "2026-12-09",
     body: `
-Whether you run a small shop or a growing company, it is hard to grow without good records. But there is no single best software for every business. A property dealer, a doodh wala and a doctor need completely different tools. The best **business software in Pakistan** is the one made for your trade.
+Whether you run a small shop or a growing company, it is hard to grow without good records. But there is no single best software for every business. A property dealer, a milk seller and a doctor need completely different tools. The best **business software in Pakistan** is the one made for your trade.
 
 This guide compares Power Pulse's seven softwares, explains how to choose, and gives a clear pricing guide.
 
@@ -452,7 +452,7 @@ This guide compares Power Pulse's seven softwares, explains how to choose, and g
 
 ### Doodh Pulse for dairy
 
-[Doodh Pulse](/softwares/doodh-pulse) is dairy software for doodh walas, milk shops and dairy farms. Daily milk entry turns into automatic monthly bills.
+[Doodh Pulse](/softwares/doodh-pulse) is dairy software for milk sellers, milk shops and dairy farms. Daily milk entry turns into automatic monthly bills.
 
 ### Resto Pulse for restaurants
 
@@ -481,15 +481,15 @@ All Power Pulse softwares have three packages, each available Offline (one time)
 
 | Software | Offline from | Online from |
 | --- | --- | --- |
-| Power Estate | PKR 15,000 | PKR 1,500 / month |
-| PCMR | PKR 15,000 | PKR 1,500 / month |
-| Power Vyapar | PKR 12,000 | PKR 1,200 / month |
-| Doodh Pulse | PKR 12,000 | PKR 1,200 / month |
-| Resto Pulse | PKR 18,000 | PKR 1,800 / month |
-| Clinic Pulse | PKR 20,000 | PKR 2,000 / month |
-| Cut Pulse | PKR 10,000 | PKR 1,000 / month |
+| Power Estate | PKR 9,999 | PKR 999 / month |
+| PCMR | PKR 9,999 | PKR 999 / month |
+| Power Vyapar | PKR 7,999 | PKR 799 / month |
+| Doodh Pulse | PKR 7,999 | PKR 799 / month |
+| Resto Pulse | PKR 11,999 | PKR 1,199 / month |
+| Clinic Pulse | PKR 12,999 | PKR 1,299 / month |
+| Cut Pulse | PKR 6,999 | PKR 699 / month |
 
-Overall, prices range from PKR 10,000 to PKR 75,000 one time, or PKR 1,000 to PKR 6,000 per month. Every package includes the license, with no hidden charges. See every package on the [pricing page](/pricing).
+With the launch offer, prices range from PKR 6,999 to PKR 59,999 one time, or PKR 699 to PKR 4,999 per month. Every package includes 100% licensed software, with no hidden charges. See every package on the [pricing page](/pricing).
 
 ## Offline or online?
 
@@ -513,7 +513,7 @@ Cracked or pirated software is common in Pakistan, but it carries real risks: no
 
 ## Why local software beats imported tools
 
-Imported business software is often built for another country. It may not understand udhar, khata, marla, token money or a doodh wala's monthly bill. It may need constant internet, charge in dollars and offer support only in English by email. Software built in Pakistan for Pakistani trades fits the way you already work, is priced in PKR, and is supported in Urdu and English on WhatsApp.
+Imported business software is often built for another country. It may not understand udhar, khata, marla, token money or a milk seller's monthly bill. It may need constant internet, charge in dollars and offer support only in English by email. Software built in Pakistan for Pakistani trades fits the way you already work, is priced in PKR, and is supported in Urdu and English on WhatsApp.
 
 ## Getting your team on board
 
@@ -530,7 +530,7 @@ Message 0319 4893966 on WhatsApp and tell us your business. We will recommend th
     faqs: [
       { q: "Can I buy more than one software?", a: "Yes. Message us on WhatsApp with the softwares you need and we will work out the right packages." },
       { q: "Which software is right for my business?", a: "Choose the one made for your trade. If you are not sure, tell us your business on WhatsApp and we will recommend one." },
-      { q: "How much does business software cost in Pakistan?", a: "Power Pulse packages range from PKR 10,000 to PKR 75,000 one time, or PKR 1,000 to PKR 6,000 per month, including the license." },
+      { q: "How much does business software cost in Pakistan?", a: "With the launch offer, Power Pulse packages range from PKR 6,999 to PKR 59,999 one time, or PKR 699 to PKR 4,999 per month, including 100% licensed software." },
       { q: "Is there a free trial?", a: "Yes. Every software comes with a 7 days free demo set up with your business name." },
     ],
     cta: "Get a 7 days free demo on WhatsApp 0319 4893966.",
@@ -635,7 +635,7 @@ If you are a new dealer, starting with software from day one builds good habits 
 
 ## Pricing
 
-Power Estate starts from PKR 15,000 one time (Offline) or PKR 1,500 per month (Online). See full [Power Estate pricing](/softwares/power-estate#pricing), or read our guide to the [best property dealer software in Pakistan](/blog/best-property-dealer-software-pakistan).
+With the launch offer, Power Estate starts from PKR 9,999 one time (Offline) or only PKR 999 per month (Online), about Rs. 33 a day. See full [Power Estate pricing](/softwares/power-estate#pricing), or read our guide to the [best property dealer software in Pakistan](/blog/best-property-dealer-software-pakistan).
 
 ## How to start
 

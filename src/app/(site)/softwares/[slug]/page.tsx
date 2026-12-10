@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check, Download } from "lucide-react";
-import { SOFTWARES, softwareBySlug, formatPKR } from "@/lib/catalog";
+import { SOFTWARES, softwareBySlug, formatPKR, perDay, savePct } from "@/lib/catalog";
 import { PRODUCT_CONTENT } from "@/lib/product-content";
 import { blogsForProduct } from "@/lib/blogs";
 import { SITE, demoLink } from "@/lib/site";
@@ -127,11 +127,11 @@ export default async function SoftwarePage({ params }: Props) {
                     </ul>
                     <div className="mt-6 flex items-end justify-between border-t border-white/10 pt-5">
                       <div>
-                        <p className="text-xs text-text-2">Starting from</p>
-                        <p className="font-display text-2xl font-bold text-white">{formatPKR(s.prices.starter[0])}</p>
-                        <p className="text-xs text-text-2">one time · or {formatPKR(s.prices.starter[1])} / month</p>
+                        <p className="text-xs text-text-2">Launch offer from <s className="decoration-orange/70">{formatPKR(s.oldPrices.starter[1])}</s></p>
+                        <p className="font-display text-2xl font-bold text-white">{formatPKR(s.prices.starter[1])}<span className="text-sm font-medium text-text-2"> / month</span></p>
+                        <p className="text-xs text-text-2">Only Rs. {perDay(s.prices.starter[1])} per day · or {formatPKR(s.prices.starter[0])} one time</p>
                       </div>
-                      <span className="rounded-full bg-[#34d399]/15 px-3 py-1 text-xs font-semibold text-[#34d399]">Licensed</span>
+                      <span className="rounded-full border border-orange/50 bg-orange/10 px-3 py-1 text-xs font-bold text-orange-2">Save {savePct(s.oldPrices.starter[1], s.prices.starter[1])}%</span>
                     </div>
                   </div>
                 </TiltCard>

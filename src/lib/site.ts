@@ -37,3 +37,16 @@ export const NAV = [
 
 export const CITIES = ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Hyderabad", "Peshawar", "Quetta"];
 export const CITIES_ALL = [...CITIES, "Bahawalpur", "Sialkot", "Gujranwala", "DHA Lahore", "Bahria Town", "Johar Town", "Gulberg"];
+
+/**
+ * Launch offer. The countdown runs to a FIXED end time (it does not reset per visitor).
+ * After `endsAt` passes, the announcement bar, countdown and home offer card hide themselves.
+ * The struck-through old prices stay until you change prices in catalog.ts.
+ */
+export const LAUNCH_OFFER = {
+  endsAt: "2026-12-17T00:00:00+05:00",  // end of 16 December 2026, Pakistan time
+  maxPct: 40,                           // highest real saving on any package (Power Vyapar / Doodh Pulse online)
+  seats: 100,                           // "first 100 customers"
+};
+
+export const REFER_TEXT = "Assalam-o-Alaikum Power Pulse, I want to refer my friends and get free months.";

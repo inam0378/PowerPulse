@@ -5,11 +5,12 @@ import { PRODUCT_CONTENT } from "@/lib/product-content";
 import { SITE, demoLink } from "@/lib/site";
 import { PricingTables } from "@/components/pp/PricingTables";
 import { WaButton } from "@/components/pp/WhatsApp";
-import { Backdrop, Breadcrumbs, CtaBand, FaqList, JsonLd, SectionHead, TrustChips, faqSchema } from "@/components/pp/blocks";
+import { AffordableLine, Countdown, ReferSection, TrustBadges } from "@/components/pp/offers";
+import { Backdrop, Breadcrumbs, CtaBand, FaqList, JsonLd, SectionHead, faqSchema } from "@/components/pp/blocks";
 
 export const metadata: Metadata = {
-  title: { absolute: "Software Price in Pakistan (PKR): All 7 Softwares | Power Pulse" },
-  description: "Business software price in Pakistan in PKR. Offline one-time license or Online monthly plan for all 7 softwares. No hidden charges. Buy on WhatsApp 0319 4893966.",
+  title: { absolute: "Affordable Software Prices in Pakistan (PKR) | Power Pulse" },
+  description: "Affordable business software in Pakistan from only Rs. 699/month or Rs. 6,999 one time. Launch offer up to 40% off. 7 days free demo. WhatsApp 0319 4893966.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -42,10 +43,17 @@ export default function PricingPage() {
         <Backdrop />
         <div className="container-pp">
           <Breadcrumbs items={[{ name: "Pricing", href: "/pricing" }]} />
-          <SectionHead as="h1" eyebrow="Pricing" title="Software Price in Pakistan: Simple, Honest PKR Pricing" sub="Choose Offline (one-time payment) or Online (monthly). Select a software to see its packages." />
-          <div className="mt-6 flex justify-center"><TrustChips className="justify-center" /></div>
+          <SectionHead as="h1" eyebrow="Pricing" title="Affordable Software Prices in Pakistan" sub="Launch offer prices for all 7 softwares. Choose Offline (one-time payment) or Online (monthly), then select a software." />
+          <Countdown className="mt-10" />
           <div className="mt-12"><PricingTables showSelector /></div>
+          <TrustBadges className="mt-10" />
         </div>
+      </section>
+
+      <ReferSection />
+
+      <section className="bg-bg-2 py-16 sm:py-20">
+        <div className="container-pp"><AffordableLine /></div>
       </section>
 
       {/* How to choose */}
@@ -64,7 +72,7 @@ export default function PricingPage() {
           <div data-reveal className="mx-auto mt-12 max-w-3xl space-y-5 text-lg leading-relaxed text-text-2">
             <h3 className="font-display text-2xl font-bold text-white">Offline one-time or Online monthly?</h3>
             <p>
-              The Offline license is a one-time payment. The software runs on your own device without internet and there is no monthly fee. It suits a single shop, a doodh wala, a clinic or an office where the owner is usually on site and the internet is not always reliable.
+              The Offline license is a one-time payment. The software runs on your own device without internet and there is no monthly fee. It suits a single shop, a milk seller, a clinic or an office where the owner is usually on site and the internet is not always reliable.
             </p>
             <p>
               The Online plan is a small monthly fee. Your data is backed up on a secure server, updates are free every month, and you can open the software from your phone anywhere, including several branches at once. It suits owners who travel, manage staff remotely or run more than one location. Read the full <Link href="/why-us" className="font-semibold text-orange-2 hover:underline">offline vs online software comparison</Link>.

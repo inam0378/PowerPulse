@@ -78,7 +78,7 @@ export function parseBody(md: string): Block[] {
   return out;
 }
 
-const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, "");
+const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*|~~/g, "");
 
 function build(a: BlogArticle): BlogPost {
   const blocks = parseBody(a.body);

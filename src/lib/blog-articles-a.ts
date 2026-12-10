@@ -35,7 +35,7 @@ The copy system has served dealers for decades, but it has clear limits:
 1. **Client data gets lost.** A diary can be misplaced, damaged or left at home, and visiting cards end up in drawers.
 2. **Nobody remembers who saw which property.** Clients get shown the same house twice, or never get shown the one that fits.
 3. **Visit times are forgotten.** Without a shared schedule, two agents can book the same slot, or nobody turns up.
-4. **Payments and commission get tangled.** Token, advance and balance payments written on loose pages make the month-end hisab slow and error-prone.
+4. **Payments and commission get tangled.** Token, advance and balance payments written on loose pages make the month-end accounts slow and error-prone.
 5. **The office does not look professional.** Clients notice when information is hard to find.
 
 ## What Power Estate does
@@ -71,9 +71,9 @@ Pricing is simple and in PKR, with every package including the license:
 
 | Package | Offline (one time) | Online (monthly) |
 | --- | --- | --- |
-| Starter | PKR 15,000 | PKR 1,500 |
-| Business | PKR 35,000 | PKR 3,000 |
-| Premium White Label | PKR 75,000 | PKR 6,000 |
+| Starter | ~~PKR 15,000~~ PKR 9,999 | ~~PKR 1,500~~ PKR 999 |
+| Business | ~~PKR 35,000~~ PKR 24,999 | ~~PKR 3,000~~ PKR 1,999 |
+| Premium White Label | ~~PKR 75,000~~ PKR 49,999 | ~~PKR 6,000~~ PKR 3,999 |
 
 Starter covers one office. Business covers up to three branches with staff accounts. Premium adds White Label, so the software shows your office name and logo. See all [software prices in Pakistan](/pricing).
 
@@ -106,16 +106,16 @@ For ideas on using software to grow, read [how to grow your property business wi
     slug: "doodh-dairy-hisab-pakistan",
     category: "Dairy",
     product: "doodh-pulse",
-    seoTitle: "How to Manage Doodh Dairy Hisab in Pakistan",
+    seoTitle: "How to Manage Dairy and Milk Accounts in Pakistan",
     description: "Dairy software in Pakistan guide: fix daily milk entry and monthly bill mistakes. See how Doodh Pulse turns daily entries into bills. Free demo: 0319 4893966.",
     keyword: "dairy software in Pakistan",
-    h1: "How to Manage Doodh Dairy Hisab in Pakistan - Complete Guide",
-    excerpt: "Who took how much milk, who paid and who still owes? A practical guide to keeping dairy hisab right, from daily entry to the monthly bill.",
+    h1: "How to Manage Dairy and Milk Accounts in Pakistan - Complete Guide",
+    excerpt: "Who took how much milk, who paid and who still owes? A practical guide to keeping dairy accounts right, from daily entry to the monthly bill.",
     date: "2026-12-09",
     body: `
-In Pakistan, the milk business starts before sunrise. By 5 am the first deliveries are going out, and by evening the second round is done. The work is hard but simple. The hisab is not. Who took two litres today instead of one? Who skipped three days while visiting family? Who paid half last month? Keeping all of this in a copy is where most doodh walas lose money without noticing.
+In Pakistan, the milk business starts before sunrise. By 5 am the first deliveries are going out, and by evening the second round is done. The work is hard but simple. The accounts are not. Who took two litres today instead of one? Who skipped three days while visiting family? Who paid half last month? Keeping all of this in a copy is where most milk sellers lose money without noticing.
 
-This guide explains the common problems, how to keep dairy hisab correct, and how **dairy software in Pakistan** like [Doodh Pulse](/softwares/doodh-pulse) turns daily entries into accurate monthly bills.
+This guide explains the common problems, how to keep dairy accounts correct, and how **dairy software in Pakistan** like [Doodh Pulse](/softwares/doodh-pulse) turns daily entries into accurate monthly bills.
 
 ## The daily milk problem
 
@@ -140,9 +140,9 @@ At the end of the month, the copy has to be added up customer by customer. This 
 
 A wrong bill either loses you money or loses you the customer's trust. Both are expensive.
 
-## How Doodh Pulse solves dairy hisab
+## How Doodh Pulse solves dairy accounts
 
-[Doodh Pulse](/softwares/doodh-pulse) is dairy software made for milk shops, doodh walas, collection centres and dairy farms. It keeps the same daily routine you already have, but does the counting for you.
+[Doodh Pulse](/softwares/doodh-pulse) is dairy software made for milk shops, milk sellers, collection centres and dairy farms. It keeps the same daily routine you already have, but does the counting for you.
 
 ### Daily Milk Entry
 
@@ -190,7 +190,7 @@ The result is a bill the customer can trust and a clear view of what is still ou
 
 Yes. Doodh Pulse has an **Offline** version that runs without internet, so it works in villages and areas with weak signal. If you want to check your business from anywhere, the Online version adds cloud backup and access from your phone.
 
-## Tips for keeping dairy hisab clean
+## Tips for keeping dairy accounts clean
 
 Software does the counting, but a few habits make the records reliable from the first day.
 
@@ -216,11 +216,11 @@ Once a week, look at the list of customers with balances. A short, friendly remi
 
 ## Who uses dairy software?
 
-Doodh Pulse is used by small doodh walas who deliver on a motorbike, milk shops that sell over the counter and deliver to homes, collection centres that buy from farmers, and dairy farms that track animals and production. Whatever the size, the problem is the same, many small daily numbers, and so is the solution.
+Doodh Pulse is used by small milk sellers who deliver on a motorbike, milk shops that sell over the counter and deliver to homes, collection centres that buy from farmers, and dairy farms that track animals and production. Whatever the size, the problem is the same, many small daily numbers, and so is the solution.
 
 ## Pricing and getting started
 
-Doodh Pulse starts from PKR 12,000 one time (Offline) or PKR 1,200 per month (Online), with every package including the license. See full [Doodh Pulse pricing](/softwares/doodh-pulse#pricing) or compare [offline vs online software](/blog/offline-vs-online-software-pakistan).
+With the launch offer, Doodh Pulse starts from PKR 7,999 one time (Offline) or only PKR 799 per month (Online), about Rs. 26 a day, with every package including 100% licensed software. See full [Doodh Pulse pricing](/softwares/doodh-pulse#pricing) or compare [offline vs online software](/blog/offline-vs-online-software-pakistan).
 
 To start, message 0319 4893966 on WhatsApp. We set up a 7 days free demo with your business name, so you can run your real customers through it for a week before deciding.
 `,
@@ -228,7 +228,7 @@ To start, message 0319 4893966 on WhatsApp. We set up a 7 days free demo with yo
       { q: "Will Doodh Pulse work in a village without good internet?", a: "Yes. The Offline version runs without internet on your own device." },
       { q: "Can I change a customer's milk rate?", a: "Yes. You can change rates at any time and the new rate applies from that date." },
       { q: "Can I send bills to customers on WhatsApp?", a: "Yes. Monthly bills can be shared with customers on WhatsApp." },
-      { q: "Is Doodh Pulse only for milk shops?", a: "No. It suits doodh walas, milk shops, collection centres and dairy farms, with a farm section for animals and production." },
+      { q: "Is Doodh Pulse only for milk shops?", a: "No. It suits milk sellers, milk shops, collection centres and dairy farms, with a farm section for animals and production." },
     ],
     cta: "Get a 7 days free Doodh Pulse demo on WhatsApp 0319 4893966.",
   },
@@ -243,7 +243,7 @@ To start, message 0319 4893966 on WhatsApp. We set up a 7 days free demo with yo
     excerpt: "Token rush, lost parchis and patients whose last prescription nobody can find. How clinic software brings order to a busy clinic.",
     date: "2026-12-09",
     body: `
-Walk into almost any busy clinic in Pakistan in the evening and the picture is the same: a crowded waiting room, a receptionist trying to remember who came first, and a doctor asking patients what medicine they were given last time because the old parchi is lost. None of this is about the quality of the doctor. It is about the system around them.
+Walk into almost any busy clinic in Pakistan in the evening and the picture is the same: a crowded waiting room, a receptionist trying to remember who came first, and a doctor asking patients what medicine they were given last time because the old prescription is lost. None of this is about the quality of the doctor. It is about the system around them.
 
 This guide looks at the two biggest problems in a clinic, the token rush and patient records, and explains how **clinic management software in Pakistan** like [Clinic Pulse](/softwares/clinic-pulse) solves them.
 
@@ -267,7 +267,7 @@ At closing time there is no reliable count of patients seen or fees collected, w
 
 The second problem is history. Patients forget their previous prescriptions, lose reports and cannot remember which medicine caused a reaction.
 
-1. **Old parchis get lost**, so the doctor starts from scratch.
+1. **Old prescriptions get lost**, so the doctor starts from scratch.
 2. **History is incomplete**, which makes follow-up visits harder.
 3. **Repeat patients feel like strangers**, even after many visits.
 4. **Files take space** and are slow to search.
@@ -290,7 +290,7 @@ Every patient has a file with visits, history and previous prescriptions. On a r
 
 Patients who want a fixed time can book in advance, and the day's schedule is clear at a glance.
 
-### Prescription / Parchi
+### Prescription Slip
 
 Prescriptions print with your clinic name in seconds, neatly and readably, with no handwriting to decipher at the pharmacy.
 
@@ -316,9 +316,9 @@ Clinic Pulse suits a single-doctor clinic as well as a clinic with several docto
 
 | Package | Offline (one time) | Online (monthly) |
 | --- | --- | --- |
-| Starter | PKR 20,000 | PKR 2,000 |
-| Business | PKR 40,000 | PKR 3,500 |
-| Premium White Label | PKR 75,000 | PKR 6,000 |
+| Starter | ~~PKR 20,000~~ PKR 12,999 | ~~PKR 2,000~~ PKR 1,299 |
+| Business | ~~PKR 40,000~~ PKR 29,999 | ~~PKR 3,500~~ PKR 2,499 |
+| Premium White Label | ~~PKR 75,000~~ PKR 59,999 | ~~PKR 6,000~~ PKR 4,999 |
 
 See full [Clinic Pulse pricing](/softwares/clinic-pulse#pricing) and the difference between [offline and online software](/why-us).
 
@@ -370,16 +370,16 @@ Message 0319 4893966 on WhatsApp. We set up a 7 days free demo with your clinic'
     slug: "restaurant-hisab-kaise-rakhen",
     category: "Restaurant",
     product: "resto-pulse",
-    seoTitle: "Restaurant Ka Hisab Kaise Rakhen - Complete Guide",
-    description: "Restaurant management software in Pakistan guide: stop order loss and bill mistakes. Restaurant ka hisab kaise rakhen with Resto Pulse. Free demo 0319 4893966.",
+    seoTitle: "How to Keep Restaurant Accounts - Complete Guide",
+    description: "Restaurant management software in Pakistan guide: stop order loss and bill mistakes. How to keep restaurant accounts with Resto Pulse. Free demo 0319 4893966.",
     keyword: "restaurant management software in Pakistan",
-    h1: "Restaurant Ka Hisab Kaise Rakhen - Complete Guide",
-    excerpt: "Wrong orders, bill mistakes and a day's sale nobody can explain. How to keep a restaurant's hisab right, table by table.",
+    h1: "How to Keep Restaurant Accounts - Complete Guide",
+    excerpt: "Wrong orders, bill mistakes and a day's sale nobody can explain. How to keep a restaurant's accounts right, table by table.",
     date: "2026-12-09",
     body: `
-"Restaurant ka hisab kaise rakhen?" is one of the most common questions new restaurant owners ask. A restaurant handles hundreds of small transactions a day: orders that change, tables that share dishes, takeaway and delivery at the same time. If even a few of them go wrong, the day's sale stops matching the cash in the drawer, and customers who received the wrong order or a wrong bill do not come back.
+"How do I keep my restaurant's accounts right?" is one of the most common questions new restaurant owners ask. A restaurant handles hundreds of small transactions a day: orders that change, tables that share dishes, takeaway and delivery at the same time. If even a few of them go wrong, the day's sale stops matching the cash in the drawer, and customers who received the wrong order or a wrong bill do not come back.
 
-This guide covers where restaurant hisab usually goes wrong and how **restaurant management software in Pakistan** like [Resto Pulse](/softwares/resto-pulse) fixes it.
+This guide covers where restaurant accounts usually go wrong and how **restaurant management software in Pakistan** like [Resto Pulse](/softwares/resto-pulse) fixes it.
 
 ## Where restaurants lose orders
 
@@ -432,7 +432,7 @@ At closing, see sales by item, by table and by payment type, so you know what so
 
 Keep a record of waiters and staff and the orders they handled.
 
-## Restaurant hisab: before and after
+## Restaurant accounts: before and after
 
 | Area | Without software | With Resto Pulse |
 | --- | --- | --- |
@@ -441,7 +441,7 @@ Keep a record of waiters and staff and the orders they handled.
 | Billing | Handwritten, error-prone | Printed in seconds, current prices |
 | End of day | Cash counted, numbers guessed | Daily sale report by item and payment |
 
-## Simple habits that keep the hisab right
+## Simple habits that keep the accounts right
 
 Software helps most when the team follows a few habits:
 
@@ -452,7 +452,7 @@ Software helps most when the team follows a few habits:
 
 ## Will it work in a small dhaba?
 
-Yes. Resto Pulse suits a small cafe or dhaba as well as a full restaurant. The **Offline** version runs without internet, so billing never stops when the connection drops, and the **Online** version lets you check sales from your phone. Prices start from PKR 18,000 one time or PKR 1,800 per month; see [Resto Pulse pricing](/softwares/resto-pulse#pricing).
+Yes. Resto Pulse suits a small cafe or dhaba as well as a full restaurant. The **Offline** version runs without internet, so billing never stops when the connection drops, and the **Online** version lets you check sales from your phone. With the launch offer, prices start from PKR 11,999 one time or PKR 1,199 per month; see [Resto Pulse pricing](/softwares/resto-pulse#pricing).
 
 ## Setting up your menu the right way
 
@@ -500,11 +500,11 @@ Message 0319 4893966 on WhatsApp. We set up a 7 days free demo with your restaur
     slug: "construction-material-khata-pcmr",
     category: "Construction",
     product: "pcmr",
-    seoTitle: "Construction Material Ka Khata - PCMR Complete Guide",
+    seoTitle: "Construction Material Ledger - PCMR Complete Guide",
     description: "Construction material software in Pakistan: bajri, cement and steel records, truck tracking, rent and site khata in one place with PCMR. Free demo 0319 4893966.",
     keyword: "construction material software in Pakistan",
-    h1: "Construction Material Ka Khata - PCMR Complete Guide",
-    excerpt: "Bajri, cement, steel, trucks, rented shuttering and a separate khata for every site. How to keep construction hisab in one place.",
+    h1: "Construction Material Ledger - PCMR Complete Guide",
+    excerpt: "Bajri, cement, steel, trucks, rented shuttering and a separate khata for every site. How to keep construction accounts in one place.",
     date: "2026-12-09",
     body: `
 Construction material is one of the hardest businesses to keep accounts for. A single supplier may send bajri, sand, crush, cement and steel to a dozen sites in a week, rent out shuttering and scaffolding, and deal with contractors who pay in instalments. Most of it is written in separate copies: one for material, one for trucks, one for rent and one for udhar. When a contractor asks for his balance, it takes an hour to put together.
@@ -575,7 +575,7 @@ Pending payments are the biggest risk in construction supply. PCMR shows outstan
 - **Site-wise Khata** for every site and customer
 - **Payment Recovery** with pending balances and reminders
 
-PCMR runs **offline** at the yard and, on the Online plan, lets you check balances from anywhere. Prices start from PKR 15,000 one time or PKR 1,500 per month; see [PCMR pricing](/softwares/pcmr#pricing).
+PCMR runs **offline** at the yard and, on the Online plan, lets you check balances from anywhere. With the launch offer, prices start from PKR 9,999 one time or PKR 999 per month; see [PCMR pricing](/softwares/pcmr#pricing).
 
 ## Who is PCMR for?
 
@@ -620,7 +620,7 @@ Message 0319 4893966 on WhatsApp. We set up a 7 days free demo with your busines
 
 ## Summary
 
-A construction material business has more moving parts than almost any other trade: materials, trucks, rented equipment, sites and payments in instalments. Keeping them in separate copies makes every balance slow to prepare and easy to dispute. PCMR puts them in one system, with a clear khata for every site and a list of what is still pending, so you spend less time on hisab and more time supplying projects.
+A construction material business has more moving parts than almost any other trade: materials, trucks, rented equipment, sites and payments in instalments. Keeping them in separate copies makes every balance slow to prepare and easy to dispute. PCMR puts them in one system, with a clear khata for every site and a list of what is still pending, so you spend less time on accounts and more time supplying projects.
 `,
     faqs: [
       { q: "Will each of my sites have a separate khata?", a: "Yes. PCMR keeps a separate khata for every site and customer." },
