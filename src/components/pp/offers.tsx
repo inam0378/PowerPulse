@@ -1,41 +1,53 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BadgeCheck, Gift, Headset, MapPin, MessageCircle, ReceiptText, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { BadgeCheck, Gift, Headset, MapPin, MessageCircle, ReceiptText, ShieldCheck, Sparkles, Ticket, UserPlus } from "lucide-react";
 import clsx from "clsx";
 import { LOWEST, formatPKR } from "@/lib/catalog";
-import { LAUNCH_OFFER, REFER_TEXT, demoLink, wa } from "@/lib/site";
+import { LAUNCH_OFFER, REFER_TEXT, demoLink, licenseLink, wa } from "@/lib/site";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { WaButton, WhatsAppIcon } from "./WhatsApp";
 
-const END = new Date(LAUNCH_OFFER.endsAt).getTime();
+type Seats = { sold: number | null; total: number };
 
-/** True until the fixed offer end time. Starts true so server HTML and first paint match. */
-function useOfferLive() {
-  const [live, setLive] = useState(true);
-  useEffect(() => {
-    const check = () => setLive(Date.now() < END);
-    check();
-    const t = setInterval(check, 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return live;
+// One request per page load, shared by every component that shows the counter.
+let seatsPromise: Promise<Seats> | null = null;
+function loadSeats(): Promise<Seats> {
+  if (!seatsPromise) {
+    seatsPromise = fetch("/api/offer")
+      .then((r) => (r.ok ? r.json() : { sold: null, total: LAUNCH_OFFER.seats }))
+      .catch(() => ({ sold: null, total: LAUNCH_OFFER.seats }));
+  }
+  return seatsPromise;
 }
 
-const BAR_ITEMS = [
-  `LAUNCH OFFER - UP TO ${LAUNCH_OFFER.maxPct}% OFF`,
-  `Only for the first ${LAUNCH_OFFER.seats} customers`,
-  "7 Days Free Demo",
-  "WhatsApp 0319 4893966",
-];
+/** Launch licenses sold / remaining, from Admin › Site content › Launch offer counter. */
+function useSeats() {
+  const [seats, setSeats] = useState<Seats>({ sold: null, total: LAUNCH_OFFER.seats });
+  useEffect(() => {
+    let on = true;
+    loadSeats().then((s) => { if (on) setSeats(s); });
+    return () => { on = false; };
+  }, []);
+  const left = seats.sold === null ? null : Math.max(0, seats.total - seats.sold);
+  return { ...seats, left, soldOut: left === 0 };
+}
 
-/** Orange scrolling announcement bar shown at the top of every page while the offer is live. */
+/** Orange scrolling announcement bar shown at the top of every page until the launch seats are sold out. */
 export function AnnouncementBar() {
-  const live = useOfferLive();
-  if (!live) return null;
+  const { left, soldOut } = useSeats();
+  if (soldOut) return null;
+  const items = [
+    `LAUNCH OFFER - UP TO ${LAUNCH_OFFER.maxPct}% OFF`,
+    `First ${LAUNCH_OFFER.seats} customers only`,
+    ...(left !== null ? [`Only ${left} launch licenses left`] : []),
+    `Coupon code ${LAUNCH_OFFER.couponCode}`,
+    "7 Days Free Demo",
+    "WhatsApp 0319 4893966",
+  ];
   const row = (
     <span className="flex shrink-0 items-center gap-8 pr-8">
-      {BAR_ITEMS.map((t) => (
+      {items.map((t) => (
         <span key={t} className="flex items-center gap-8 whitespace-nowrap">
           <Sparkles className="size-3.5" aria-hidden="true" />
           {t}
@@ -44,7 +56,7 @@ export function AnnouncementBar() {
     </span>
   );
   return (
-    <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="block bg-gradient-to-r from-[#ff6b00] to-[#ff9a3d] text-navy" aria-label={`Launch offer: up to ${LAUNCH_OFFER.maxPct}% off for the first ${LAUNCH_OFFER.seats} customers. 7 days free demo. WhatsApp 0319 4893966`}>
+    <a href={demoLink()} target="_blank" rel="noopener noreferrer" className="block bg-gradient-to-r from-[#ff6b00] to-[#ff9a3d] text-navy" aria-label={`Launch offer: up to ${LAUNCH_OFFER.maxPct}% off for the first ${LAUNCH_OFFER.seats} customers with coupon code ${LAUNCH_OFFER.couponCode}. 7 days free demo. WhatsApp 0319 4893966`}>
       <div aria-hidden="true" className="flex h-9 items-center overflow-hidden text-[0.78rem] font-bold tracking-wide">
         <div className="marquee flex">{row}{row}{row}{row}</div>
       </div>
@@ -52,45 +64,48 @@ export function AnnouncementBar() {
   );
 }
 
-function parts(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-}
-
-/** "Offer ends in" timer with 3D boxes, counting down to the fixed end time. */
-export function Countdown({ className }: { className?: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  if (now !== null && now >= END) return null;
-  const p = now === null ? null : parts(END - now);
-  const units: [string, number | undefined][] = [["Days", p?.d], ["Hours", p?.h], ["Minutes", p?.m], ["Seconds", p?.s]];
-  return (
-    <div className={clsx("text-center", className)}>
-      <p className="text-sm font-semibold tracking-wider text-orange-2 uppercase">Offer Ends In</p>
-      <div role="timer" aria-live="off" aria-label={p ? `Offer ends in ${p.d} days ${p.h} hours` : "Offer ends soon"} className="mt-4 flex justify-center gap-2.5 [perspective:600px] sm:gap-4">
-        {units.map(([label, v]) => (
-          <div key={label} className="w-[4.5rem] sm:w-24">
-            <div className="relative rounded-2xl border border-white/15 bg-gradient-to-b from-[#1b2a5e] to-[#0d1633] py-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.18)] [transform:rotateX(14deg)] sm:py-4">
-              <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-black/40" />
-              <span className="font-display text-3xl font-bold text-white tabular-nums sm:text-4xl">{v === undefined ? "--" : String(v).padStart(2, "0")}</span>
-            </div>
-            <p className="mt-2 text-xs font-medium text-text-2">{label}</p>
-          </div>
-        ))}
+/** "37 sold · 63 left" with 3D number boxes, a progress bar and the coupon code. */
+export function SeatsCounter({ className }: { className?: string }) {
+  const { sold, total, left, soldOut } = useSeats();
+  const pct = sold === null ? 0 : Math.round((sold / total) * 100);
+  const box = (label: string, v: number | null, hot = false) => (
+    <div className="w-28 sm:w-32">
+      <div className={clsx("rounded-2xl border py-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.18)] [transform:rotateX(14deg)] sm:py-4", hot ? "border-orange/60 bg-gradient-to-b from-[#3a2412] to-[#1b1206]" : "border-white/15 bg-gradient-to-b from-[#1b2a5e] to-[#0d1633]")}>
+        <span className={clsx("font-display text-3xl font-bold tabular-nums sm:text-4xl", hot ? "text-orange-2" : "text-white")}>{v === null ? "--" : String(v).padStart(2, "0")}</span>
       </div>
-      <p className="mt-4 text-xs text-muted">Ends {new Date(END).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" })}, Pakistan time.</p>
+      <p className="mt-2 text-xs font-medium text-text-2">{label}</p>
+    </div>
+  );
+  return (
+    <div className={clsx("mx-auto max-w-xl text-center", className)}>
+      <p className="text-sm font-semibold tracking-wider text-orange-2 uppercase">{soldOut ? "Launch offer sold out" : `Launch licenses: first ${total} customers`}</p>
+      <div className="mt-4 flex justify-center gap-3 [perspective:600px] sm:gap-5">
+        {box("Sold", sold)}
+        {box("Left", left, true)}
+        {box("Total", total)}
+      </div>
+      <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Launch licenses sold" aria-valuemin={0} aria-valuemax={total} aria-valuenow={sold ?? undefined}>
+        <div className="h-full rounded-full bg-gradient-to-r from-[#ff6b00] to-[#ff9a3d] transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      </div>
+      {!soldOut && (
+        <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 text-sm text-text-2">
+          <Ticket className="size-4 text-orange-2" aria-hidden="true" />
+          Send coupon code
+          <span className="rounded-lg border border-dashed border-orange/70 bg-orange/10 px-2.5 py-1 font-mono font-bold tracking-widest text-white">{LAUNCH_OFFER.couponCode}</span>
+          on WhatsApp to lock your launch price.
+        </p>
+      )}
+      <p className="mt-3 text-xs text-muted">
+        Discounted prices are only for the first {total} customers. Once all {total} launch licenses are taken, the offer ends and regular prices apply.
+      </p>
     </div>
   );
 }
 
-/** Big 3D launch offer card for the home page. Hides itself when the offer ends. */
+/** Big 3D launch offer card for the home page. */
 export function LaunchOfferCard() {
-  const live = useOfferLive();
-  if (!live) return null;
+  const { soldOut } = useSeats();
+  if (soldOut) return null;
   return (
     <section className="container-pp py-16 sm:py-20">
       <TiltCard max={5} glow="#FF6B00" className="rounded-[2rem]">
@@ -103,13 +118,13 @@ export function LaunchOfferCard() {
               <h2 className="mt-5 font-display text-3xl leading-tight font-bold text-white sm:text-5xl">
                 Up to <span className="text-gradient">{LAUNCH_OFFER.maxPct}% OFF</span> for the first {LAUNCH_OFFER.seats} customers
               </h2>
-              <p className="mt-4 max-w-xl text-lg text-text-2">Get your free demo now. Prices go up after the launch offer ends. Software from {formatPKR(LOWEST.offline)} one time, or {formatPKR(LOWEST.monthly)} per month.</p>
+              <p className="mt-4 max-w-xl text-lg text-text-2">Get your free demo now. When the launch licenses are gone, prices go back up. Software from {formatPKR(LOWEST.offline)} one time, or {formatPKR(LOWEST.monthly)} per month.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <WaButton href={demoLink()} size="lg">Get 7 Days Free Demo</WaButton>
+                <WaButton href={licenseLink()} size="lg">Claim with {LAUNCH_OFFER.couponCode}</WaButton>
                 <Link href="/pricing" className="inline-flex min-h-13 items-center justify-center rounded-full border border-white/20 px-7 font-semibold text-white hover:border-white/50">See New Prices</Link>
               </div>
             </div>
-            <Countdown />
+            <SeatsCounter />
           </div>
         </div>
       </TiltCard>
@@ -119,21 +134,35 @@ export function LaunchOfferCard() {
 
 const REFER_STEPS = [
   { icon: MessageCircle, title: "Message your friend on WhatsApp", body: "Tell a business owner you know about Power Pulse." },
-  { icon: UserPlus, title: "They buy a license", body: "Your friend gets their own demo and buys a license." },
-  { icon: Gift, title: "Your 1 month is free", body: "Two friends who buy a license earn you one free month." },
+  { icon: UserPlus, title: "They buy a license", body: "Your friend tries the demo and buys their own license." },
+  { icon: Gift, title: "You get your reward", body: "As soon as their license is activated, your reward is added." },
 ];
 
-/** Referral offer: refer 2 friends, get 1 month free. */
+/** Referral offer: Online customers earn free months, Offline customers earn a year of free support. */
 export function ReferSection() {
   return (
     <section className="relative isolate overflow-hidden py-20 sm:py-24">
       <div className="container-pp">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold tracking-wider text-orange-2 uppercase">Refer &amp; Earn</p>
-          <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Refer Friends, Get a Month Free</h2>
-          <p className="mt-4 text-lg text-text-2">Bring 2 friends to Power Pulse and get 1 month completely free. There is no limit: the more friends you refer, the more free months you get.</p>
+          <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Refer Friends, Get Rewarded</h2>
+          <p className="mt-4 text-lg text-text-2">Tell your friends about Power Pulse. Every time they buy a license, you earn a reward. There is no limit.</p>
         </div>
-        <ol className="mt-12 grid gap-5 md:grid-cols-3">
+
+        <div className="mx-auto mt-10 grid max-w-4xl gap-5 md:grid-cols-2">
+          <div className="rounded-3xl border border-orange/40 bg-gradient-to-b from-white/[0.09] to-white/[0.02] p-6 backdrop-blur-xl">
+            <p className="text-xs font-bold tracking-wider text-orange-2 uppercase">Online (monthly) customers</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">1 month free</p>
+            <p className="mt-2 text-text-2">For every 2 friends who buy a license, your next month is free. The more friends, the more free months.</p>
+          </div>
+          <div className="rounded-3xl border border-white/15 bg-gradient-to-b from-white/[0.09] to-white/[0.02] p-6 backdrop-blur-xl">
+            <p className="text-xs font-bold tracking-wider text-orange-2 uppercase">Offline (one-time) customers</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">1 year of free support</p>
+            <p className="mt-2 text-text-2">When a friend you refer buys a license, you get 1 year of free support for your software.</p>
+          </div>
+        </div>
+
+        <ol className="mt-10 grid gap-5 md:grid-cols-3">
           {REFER_STEPS.map(({ icon: I, title, body }, i) => (
             <li key={title} data-reveal>
               <TiltCard max={8} glow="#FF6B00" className="group rounded-3xl">
@@ -149,7 +178,8 @@ export function ReferSection() {
             </li>
           ))}
         </ol>
-        <div className="mt-10 text-center">
+        <p className="mt-6 text-center text-sm text-muted">Rewards are added once your friend&apos;s license is activated.</p>
+        <div className="mt-8 text-center">
           <a href={wa(REFER_TEXT)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-13 items-center gap-2 rounded-full bg-[#25D366] px-7 font-semibold text-[#062814] hover:bg-[#2ee073]">
             <WhatsAppIcon />WhatsApp Us to Refer
           </a>

@@ -6,6 +6,11 @@ export type Stat = { label: string; value: number; suffix: string; prefix?: stri
 export type SocialLink = { label: string; url: string };
 
 export const siteDefaults = {
+  /** Launch offer seats. Update licensesSold from Admin › Site content whenever you sell a launch license. */
+  launchOffer: {
+    licensesSold: 0,
+    totalSeats: 100,
+  },
   brand: {
     name: "PowerPulse",
     tagline: "One Ecosystem. Unlimited Possibilities.",

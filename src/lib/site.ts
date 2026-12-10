@@ -22,7 +22,7 @@ export function wa(text?: string) {
 export const demoLink = (product?: string) => wa(product ? `${DEMO_TEXT} of ${product}` : DEMO_TEXT);
 export const licenseLink = (product?: string, plan?: string, mode?: string) =>
   wa(
-    `Assalam-o-Alaikum Power Pulse, I want to buy a license${product ? ` for ${product}` : ""}${plan ? ` (${plan}` : ""}${plan && mode ? `, ${mode})` : plan ? ")" : ""}.`,
+    `Assalam-o-Alaikum Power Pulse, I want to buy a license${product ? ` for ${product}` : ""}${plan ? ` (${plan}` : ""}${plan && mode ? `, ${mode})` : plan ? ")" : ""}. Coupon code: PULSE100`,
   );
 
 export const NAV = [
@@ -39,14 +39,14 @@ export const CITIES = ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalab
 export const CITIES_ALL = [...CITIES, "Bahawalpur", "Sialkot", "Gujranwala", "DHA Lahore", "Bahria Town", "Johar Town", "Gulberg"];
 
 /**
- * Launch offer. The countdown runs to a FIXED end time (it does not reset per visitor).
- * After `endsAt` passes, the announcement bar, countdown and home offer card hide themselves.
- * The struck-through old prices stay until you change prices in catalog.ts.
+ * Launch offer: discounted prices for the first `seats` customers who send coupon `couponCode` on WhatsApp.
+ * The sold count lives in Admin › Site content › "Launch offer counter" (read by /api/offer).
+ * When every seat is sold, the site shows the offer as sold out; then change prices in catalog.ts.
  */
 export const LAUNCH_OFFER = {
-  endsAt: "2026-12-17T00:00:00+05:00",  // end of 16 December 2026, Pakistan time
-  maxPct: 40,                           // highest real saving on any package (Power Vyapar / Doodh Pulse online)
-  seats: 100,                           // "first 100 customers"
+  couponCode: "PULSE100",
+  maxPct: 40,   // highest real saving on any package (Power Vyapar / Doodh Pulse online)
+  seats: 100,
 };
 
-export const REFER_TEXT = "Assalam-o-Alaikum Power Pulse, I want to refer my friends and get free months.";
+export const REFER_TEXT = "Assalam-o-Alaikum Power Pulse, I want to refer a friend for a Power Pulse license.";

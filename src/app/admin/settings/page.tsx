@@ -9,6 +9,7 @@ import { Area, Text } from "@/components/admin/Fields";
 export const metadata = { title: "Site content" };
 
 const labels: Record<SiteKey, { title: string; description: string }> = {
+  launchOffer: { title: "Launch offer counter", description: "How many launch licenses (code PULSE100) you have sold, out of totalSeats. The website shows the sold and remaining numbers on every page within a minute. When licensesSold reaches totalSeats, the offer banner and counter switch to sold out. Keep this number true." },
   brand: { title: "Brand", description: "Company name and taglines used across the site." },
   hero: { title: "Home hero", description: "The first thing visitors see." },
   intro: { title: "Home introduction", description: "The ecosystem introduction section." },
@@ -59,6 +60,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       {Object.entries(value as Record<string, unknown>).map(([k, v]) =>
                         typeof v === "string" ? (
                           isLong(v) ? <Area key={k} label={k} name={k} defaultValue={v} rows={3} className="sm:col-span-2" /> : <Text key={k} label={k} name={k} defaultValue={v} />
+                        ) : typeof v === "number" ? (
+                          <Text key={k} label={k} name={k} type="number" defaultValue={v} />
                         ) : (
                           <Area key={k} label={`${k} (JSON)`} name={k} mono rows={10} className="sm:col-span-2" defaultValue={JSON.stringify(v, null, 2)} />
                         ),

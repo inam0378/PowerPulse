@@ -5,7 +5,7 @@ import { PRODUCT_CONTENT } from "@/lib/product-content";
 import { SITE, demoLink } from "@/lib/site";
 import { PricingTables } from "@/components/pp/PricingTables";
 import { WaButton } from "@/components/pp/WhatsApp";
-import { AffordableLine, Countdown, ReferSection, TrustBadges } from "@/components/pp/offers";
+import { AffordableLine, ReferSection, SeatsCounter, TrustBadges } from "@/components/pp/offers";
 import { Backdrop, Breadcrumbs, CtaBand, FaqList, JsonLd, SectionHead, faqSchema } from "@/components/pp/blocks";
 
 export const metadata: Metadata = {
@@ -44,7 +44,7 @@ export default function PricingPage() {
         <div className="container-pp">
           <Breadcrumbs items={[{ name: "Pricing", href: "/pricing" }]} />
           <SectionHead as="h1" eyebrow="Pricing" title="Affordable Software Prices in Pakistan" sub="Launch offer prices for all 7 softwares. Choose Offline (one-time payment) or Online (monthly), then select a software." />
-          <Countdown className="mt-10" />
+          <SeatsCounter className="mt-10" />
           <div className="mt-12"><PricingTables showSelector /></div>
           <TrustBadges className="mt-10" />
         </div>
