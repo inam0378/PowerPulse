@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Download, Tablet } from "lucide-react";
+import { ArrowRight, Download, Laptop, Tablet } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { PCMR, POWER_ESTATE } from "@/lib/pcmr";
+import { RESTOPULSE } from "@/lib/restopulse";
 
 export const metadata: Metadata = {
   title: "Apps — download",
-  description: "Download Power Pulse's offline business apps: PCMR (construction material sale & rent), Power Estate (property dealers) and RestoPulse Tablet. No store and no sign-in needed.",
+  description: "Download Power Pulse's offline business apps: RestoPulse for Windows PC and Android tablet (restaurant POS), PCMR (construction material sale & rent) and Power Estate (property dealers). No store and no sign-in needed.",
   alternates: { canonical: "/apps" },
 };
 
@@ -36,6 +37,18 @@ export default function AppsPage() {
             </div>
           </div>
         ))}
+        <div className="glass flex flex-col rounded-2xl p-6">
+          <span className="grid size-18 place-items-center rounded-full bg-[#ffc800] text-[#0c0b09]"><Laptop className="size-8" aria-hidden="true" /></span>
+          <h2 className="mt-4 font-display text-2xl font-semibold">RestoPulse for PC</h2>
+          <p className="text-text-2">Restaurant POS for Windows PC and laptop</p>
+          <p className="mt-1 text-sm text-muted">Version {RESTOPULSE.version} · works offline · Windows 10 / 11</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <a href={RESTOPULSE.zipUrl} className={buttonClass("secondary", "md", "!border-[#ffc800] !bg-[#ffc800] !text-[#0c0b09]")}>
+              <Download className="size-4" aria-hidden="true" />Download · {RESTOPULSE.zipSizeMb} MB
+            </a>
+            <Link href="/restopulse" className={buttonClass("ghost", "md")}>How to install <ArrowRight className="size-4" /></Link>
+          </div>
+        </div>
         <div className="glass flex flex-col rounded-2xl p-6">
           <span className="grid size-18 place-items-center rounded-full bg-[#ffc800] text-[#0c0b09]"><Tablet className="size-8" aria-hidden="true" /></span>
           <h2 className="mt-4 font-display text-2xl font-semibold">RestoPulse Tablet</h2>

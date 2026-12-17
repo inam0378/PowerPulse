@@ -20,6 +20,7 @@ const links = [
 // "Offline Apps" menu: every app people download and run without internet. RestoPulse Tablet is a static app in
 // public/restopulse-tablet, so it is a plain link (not a Next route); the others have their own pages.
 const OFFLINE = [
+  { href: "/restopulse", label: "RestoPulse for PC", sub: "Restaurant POS · Windows PC & laptop", logo: null, dot: "#ffc800", plain: false },
   { href: "/restopulse-tablet/index.html", label: "RestoPulse Tablet", sub: "Restaurant POS · Android tablet", logo: null, dot: "#ffc800", plain: true },
   { href: "/pcmr", label: "PCMR", sub: "Construction material sale & rent", logo: "/pcmr/logo.png", dot: "#E0570B", plain: false },
   { href: "/power-estate", label: "Power Estate", sub: "Property dealer app", logo: "/power-estate/logo.png", dot: "#C9A24E", plain: false },

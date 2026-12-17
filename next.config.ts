@@ -58,6 +58,9 @@ const nextConfig: NextConfig = {
       { source: "/restopulse-tablet", destination: "/restopulse-tablet/index.html", permanent: false },
       { source: "/download/pcmr", destination: `${DL}/PCMR.apk`, permanent: false },
       { source: "/download/power-estate", destination: `${DL}/PowerEstate.apk`, permanent: false },
+      // RestoPulse Offline for Windows PC (zip) and its setup guide
+      { source: "/download/restopulse", destination: `${DL}/RestoPulse-Offline-1.7.4.zip`, permanent: false },
+      { source: "/download/restopulse-guide", destination: `${DL}/RestoPulse-Offline-Setup-Guide.pdf`, permanent: false },
       // Old product addresses from the previous catalogue → the matching new software page
       { source: "/software/business-management", destination: "/softwares/power-vyapar", permanent: true },
       { source: "/software/pos", destination: "/softwares/power-vyapar", permanent: true },
